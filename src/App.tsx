@@ -33,12 +33,32 @@ function CursorGate() {
   return <CustomCursor />;
 }
 
+function PoweredByBadge() {
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/admin')) return null;
+  return (
+    <a
+      href="https://inovexa-technologies.netlify.app/"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Powered by Inovexa Technologies"
+      className="fixed bottom-4 right-4 z-[90] inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0f171a]/95 px-3.5 py-2 text-[11px] font-medium text-[#d7e0e3] shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#10E86B]/60 hover:bg-[#131d21] hover:text-white"
+    >
+      <span className="h-2 w-2 rounded-full bg-[#10E86B] shadow-[0_0_8px_#10E86B]" />
+      <span>
+        Powered by <strong className="font-semibold text-white">Inovexa Technologies</strong>
+      </span>
+    </a>
+  );
+}
+
 export default function App() {
   return (
     <ToastProvider>
       <AuthProvider>
         <BrowserRouter>
           <CursorGate />
+          <PoweredByBadge />
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/admin/login" element={<AdminLoginPage />} />

@@ -93,18 +93,8 @@ export function Footer({ config, onReplayIntro }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/[0.07] pt-6 text-xs text-[#7e879b] sm:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/[0.07] pt-6 text-xs text-[#7e879b] sm:flex-row">
           <p>{config.footer.copyright}</p>
-          <a
-            href="https://inovexa-technologies.netlify.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#b8c4be] transition hover:border-[#10E86B]/55 hover:bg-[#10E86B]/10 hover:text-white"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10E86B] shadow-[0_0_8px_#10E86B]" />
-            <span>Powered by</span>
-            <strong className="font-semibold text-white">Inovexa Technologies</strong>
-          </a>
           <p className="font-mono-tech text-[10px] uppercase tracking-[0.2em]">
             {config.brand.eventDateLabel} • {config.brand.eventType}
           </p>
