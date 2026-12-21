@@ -1,0 +1,308 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #000000;
+  --bg-secondary: #040705;
+  /* Marvel's Doomsday Palette mapped to existing dynamic CSS variable keys */
+  --neon-blue: #10e86b;       /* Doom Emerald Aura */
+  --electric-pink: #c9a44c;   /* Sovereign Latverian Gold */
+  --purple-accent: #0b8a42;   /* Deep Shadow Jade */
+  --doom-silver: #dce5e0;     /* Brushed Titanium Steel */
+  --text-primary: #f2f5f3;
+  --text-secondary: #98a69e;
+  --glass-bg: rgba(4, 8, 6, 0.72);
+  --glass-border: rgba(215, 224, 220, 0.14);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #000000;
+    color: var(--text-primary);
+    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: #000000;
+    color: var(--text-primary);
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* Custom cursor hides default cursor ONLY on fine-pointer desktop devices */
+  @media (hover: hover) and (pointer: fine) {
+    html.custom-cursor-active,
+    html.custom-cursor-active * {
+      cursor: none !important;
+    }
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--neon-blue) 35%, transparent);
+    color: #ffffff;
+  }
+
+  /* Forged emerald & obsidian scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #000000;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--purple-accent), var(--neon-blue), var(--electric-pink));
+    border-radius: 999px;
+  }
+}
+
+/* Typography helpers */
+.font-display {
+  font-family: 'Orbitron', 'Syne', sans-serif;
+}
+.font-doomsday {
+  font-family: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.font-syne {
+  font-family: 'Syne', 'Orbitron', sans-serif;
+}
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Forged Marvel Doomsday Brushed Titanium-Steel Title */
+.text-neon-gradient {
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #d2dcd6 26%,
+    #77877f 52%,
+    #c8d4cd 74%,
+    #10e86b 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-cyber-gradient {
+  background: linear-gradient(
+    105deg,
+    #f2f5f3 0%,
+    #9ab0a3 48%,
+    var(--neon-blue) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Heavy dark forged obsidian plates with crisp specular steel top edge */
+/* Lighter blur on mobile for silky 60fps scrolling */
+.glass-panel {
+  background: linear-gradient(
+    165deg,
+    rgba(10, 15, 12, 0.84) 0%,
+    rgba(3, 5, 4, 0.88) 100%
+  );
+  border: 1px solid rgba(205, 218, 211, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 42px -24px rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+@media (min-width: 768px) {
+  .glass-panel {
+    background: linear-gradient(
+      165deg,
+      rgba(11, 16, 13, 0.78) 0%,
+      rgba(3, 5, 4, 0.84) 100%
+    );
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+}
+
+.glass-panel-strong {
+  background: linear-gradient(
+    165deg,
+    rgba(10, 15, 12, 0.95) 0%,
+    rgba(2, 3, 2, 0.97) 100%
+  );
+  border: 1px solid rgba(205, 218, 211, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 28px 80px -20px rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@media (min-width: 768px) {
+  .glass-panel-strong {
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+}
+
+/* Subtle 3D extruded forged Doomsday steel title depth */
+.title-3d-metal {
+  filter:
+    drop-shadow(0 2px 0 rgba(62, 78, 69, 0.9))
+    drop-shadow(0 5px 0 rgba(16, 26, 20, 0.92))
+    drop-shadow(0 12px 26px rgba(0, 0, 0, 0.98))
+    drop-shadow(0 0 38px rgba(16, 232, 107, 0.34));
+}
+
+.doomsday-title-metal {
+  background: linear-gradient(
+    180deg,
+    #f8fbf9 0%,
+    #cfd9d3 22%,
+    #6d7e75 48%,
+    #dfe9e3 64%,
+    #3f634f 82%,
+    #10e86b 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: 0.14em;
+}
+
+/* Perspective wrapper for 3D monoliths */
+.scene-3d {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+/* Subtle realistic 35mm film grain overlay */
+.film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  opacity: 0.045;
+  pointer-events: none;
+}
+
+/* Subtle tactical grid */
+.bg-cyber-grid {
+  background-image:
+    linear-gradient(to right, rgba(16, 232, 107, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 232, 107, 0.035) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+.bg-cyber-mesh {
+  background-image:
+    radial-gradient(circle at 22% 28%, color-mix(in srgb, var(--neon-blue) 14%, transparent) 0%, transparent 46%),
+    radial-gradient(circle at 78% 72%, color-mix(in srgb, var(--purple-accent) 18%, transparent) 0%, transparent 50%),
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--electric-pink) 7%, transparent) 0%, transparent 52%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+}
+
+/* Subtle cinema scanline overlay */
+.scanline-overlay {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.018) 0px,
+    rgba(255, 255, 255, 0.018) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  pointer-events: none;
+}
+
+/* Armored emerald/gold glow borders */
+.neon-border-blue {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--neon-blue) 42%, transparent),
+    0 0 36px -8px color-mix(in srgb, var(--neon-blue) 42%, transparent),
+    inset 0 0 28px -16px color-mix(in srgb, var(--neon-blue) 42%, transparent);
+}
+
+.neon-border-pink {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--electric-pink) 45%, transparent),
+    0 0 34px -8px color-mix(in srgb, var(--electric-pink) 35%, transparent),
+    inset 0 0 26px -16px color-mix(in srgb, var(--electric-pink) 40%, transparent);
+}
+
+/* Forged armor corner brackets */
+.hud-corners {
+  position: relative;
+}
+.hud-corners::before,
+.hud-corners::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  opacity: 0.85;
+}
+.hud-corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid var(--neon-blue);
+  border-left: 2px solid var(--neon-blue);
+}
+.hud-corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid var(--electric-pink);
+  border-right: 2px solid var(--electric-pink);
+}
+
+/* Subtle metallic sheen sweep */
+@keyframes sweep {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(280%) skewX(-18deg);
+  }
+}
+
+.animate-sweep {
+  animation: sweep 6s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3.4s ease-in-out infinite;
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sweep,
+  .animate-pulse-glow,
+  .animate-float-slow {
+    animation: none !important;
+  }
+}

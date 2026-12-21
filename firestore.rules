@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// TECHSYS'27 Firestore Security Rules
+// For initial setup with the Express backend using the Firebase Web SDK,
+// keep rules restricted to your deployment window or switch the backend to
+// Firebase Admin SDK with a service account before closing direct client access.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /events/{id} {
+      allow read, write: if true;
+    }
+    match /schedule_items/{id} {
+      allow read, write: if true;
+    }
+    match /site_settings/{id} {
+      allow read, write: if true;
+    }
+    match /site_revisions/{id} {
+      allow read, write: if true;
+    }
+    match /media_assets/{id} {
+      allow read, write: if true;
+    }
+    match /registrations/{id} {
+      allow read, write: if true;
+    }
+    match /score_sheets/{id} {
+      allow read, write: if true;
+    }
+    match /messages/{id} {
+      allow read, write: if true;
+    }
+    match /admins/{id} {
+      allow read, write: if true;
+    }
+    match /sessions/{id} {
+      allow read, write: if true;
+    }
+    match /_meta/{id} {
+      allow read, write: if true;
+    }
+  }
+}
