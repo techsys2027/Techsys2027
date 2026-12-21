@@ -4,6 +4,7 @@ import {
   Clock,
   Download,
   Eye,
+  Mail,
   QrCode,
   Search,
   Trash2,
@@ -39,6 +40,12 @@ export function RegistrationsTab({
       'Scan the QR code to pay and upload your payment screenshot.'
   );
   const [savingQr, setSavingQr] = useState(false);
+
+  const initialEmails = config.registration.notificationEmails || [];
+  const [notifyEmail1, setNotifyEmail1] = useState(initialEmails[0] || '');
+  const [notifyEmail2, setNotifyEmail2] = useState(initialEmails[1] || '');
+  const [notifyEmail3, setNotifyEmail3] = useState(initialEmails[2] || '');
+  const [savingEmails, setSavingEmails] = useState(false);
 
   const [queryText, setQueryText] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | RegistrationStatus>('all');
@@ -84,14 +91,65 @@ export function RegistrationsTab({
     }
   };
 
+  const handleSaveNotificationEmails = async () => {
+    setSavingEmails(true);
+    try {
+      const res = await apiRequest<{ publishedConfig: SiteConfig }>(
+        '/api/admin/notification-emails',
+        {
+          method: 'PUT',
+          body: JSON.stringify({
+            notificationEmails: [
+              notifyEmail1.trim(),
+              notifyEmail2.trim(),
+              notifyEmail3.trim(),
+            ],
+          }),
+        }
+      );
+      onQrUpdated(res.publishedConfig);
+      const saved = res.publishedConfig.registration.notificationEmails || [];
+      setNotifyEmail1(saved[0] || '');
+      setNotifyEmail2(saved[1] || '');
+      setNotifyEmail3(saved[2] || '');
+      push('Notification email IDs saved!', 'success');
+    } catch (err: any) {
+      push(err?.message || 'Failed to save notification emails', 'error');
+    } finally {
+      setSavingEmails(false);
+    }
+  };
+
   const handleStatus = async (item: RegistrationItem, status: RegistrationStatus) => {
     setBusyId(item.id);
     try {
-      await apiRequest(`/api/admin/registrations/${item.id}/status`, {
+      const res = await apiRequest<{
+        registration: RegistrationItem;
+        emailResult?: { sent: boolean; reason?: string; to?: string } | null;
+      }>(`/api/admin/registrations/${item.id}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
-      push(`${item.pass_code} marked as ${status}`, 'success');
+      if (status === 'verified' || status === 'rejected') {
+        if (res.emailResult?.sent) {
+          push(
+            `${item.pass_code} marked as ${status} • Confirmation mail sent to ${res.emailResult.to || item.email}`,
+            'success'
+          );
+        } else if (res.emailResult?.reason === 'smtp_not_configured') {
+          push(
+            `${item.pass_code} marked as ${status} • Mail skipped (set SMTP_USER & SMTP_PASS on server)`,
+            'info'
+          );
+        } else {
+          push(
+            `${item.pass_code} marked as ${status} • Confirmation mail could not be sent`,
+            'info'
+          );
+        }
+      } else {
+        push(`${item.pass_code} marked as ${status}`, 'success');
+      }
       await onRefresh();
       if (proofPreview?.id === item.id) {
         setProofPreview({ ...proofPreview, status });
@@ -316,6 +374,70 @@ export function RegistrationsTab({
               {savingQr ? 'Saving QR...' : 'Save & Publish QR'}
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* ── AUTO EMAIL NOTIFICATION SETTINGS (UP TO 3 MAIL IDS) ── */}
+      <div className="glass-panel space-y-4 rounded-2xl border border-[#C9A44C]/30 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#C9A44C]/40 bg-[#C9A44C]/12 text-[#C9A44C]">
+              <Mail className="h-4 w-4" />
+            </span>
+            <div>
+              <h3 className="font-display text-sm font-bold tracking-wider text-[#C9A44C]">
+                NOTIFICATION EMAIL IDS (AUTO MAIL)
+              </h3>
+              <p className="text-[11px] text-[#9aa3b8]">
+                New registrations send alerts to all saved mails. Accept/Reject confirmation mails (with Pass ID &amp; participant list) are sent using Email 1.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label className={labelCls}>Email 1 (Primary Sender / Reply-To)</label>
+            <input
+              type="email"
+              value={notifyEmail1}
+              onChange={(e) => setNotifyEmail1(e.target.value)}
+              placeholder="primary@example.com"
+              className={inputCls}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Email 2 (Notification)</label>
+            <input
+              type="email"
+              value={notifyEmail2}
+              onChange={(e) => setNotifyEmail2(e.target.value)}
+              placeholder="admin2@example.com"
+              className={inputCls}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Email 3 (Notification)</label>
+            <input
+              type="email"
+              value={notifyEmail3}
+              onChange={(e) => setNotifyEmail3(e.target.value)}
+              placeholder="admin3@example.com"
+              className={inputCls}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleSaveNotificationEmails}
+            disabled={savingEmails}
+            className="rounded-xl px-5 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-black transition hover:brightness-110 disabled:opacity-60"
+            style={{ background: 'linear-gradient(120deg, #C9A44C, #10E86B)' }}
+          >
+            {savingEmails ? 'Saving Emails...' : 'Save Notification Emails'}
+          </button>
         </div>
       </div>
 

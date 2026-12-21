@@ -192,6 +192,21 @@ export const paymentQrUpdateSchema = z.object({
   paymentNote: z.string().trim().max(300).optional().default(''),
 });
 
+export const notificationEmailsUpdateSchema = z.object({
+  notificationEmails: z
+    .array(
+      z
+        .string()
+        .trim()
+        .max(160)
+        .refine(
+          (val) => val === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
+          'Please enter a valid email address'
+        )
+    )
+    .max(3, 'You can add up to 3 notification email IDs'),
+});
+
 export const siteConfigSchema = z.object({
   brand: z.object({
     title: z.string().trim().min(1).max(80),
@@ -236,6 +251,7 @@ export const siteConfigSchema = z.object({
     upiId: z.string().trim().max(120).optional().default(''),
     paymentNote: z.string().trim().max(300).optional().default(''),
     paymentQrBase64: base64ImageSchema.optional().default(''),
+    notificationEmails: z.array(z.string().trim().max(160)).max(3).optional().default([]),
     instructions: z.array(z.string().trim().min(1).max(300)).max(12),
     generalInstructions: z.array(z.string().trim().min(1).max(300)).max(16),
   }),

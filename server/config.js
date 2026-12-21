@@ -43,6 +43,17 @@ export const config = {
   cookieSameSite:
     process.env.COOKIE_SAMESITE ||
     (process.env.COOKIE_SECURE === 'true' ? 'none' : 'lax'),
+  smtp: {
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port: Number(process.env.SMTP_PORT || 465),
+    secure:
+      process.env.SMTP_SECURE !== undefined
+        ? process.env.SMTP_SECURE === 'true'
+        : Number(process.env.SMTP_PORT || 465) === 465,
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || '',
+  },
   uploadsDir: path.join(ROOT_DIR, 'server', 'uploads'),
   distDir: path.join(ROOT_DIR, 'dist'),
 };

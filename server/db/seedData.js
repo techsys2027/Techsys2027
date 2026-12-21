@@ -95,6 +95,7 @@ export const DEFAULT_SITE_CONFIG = {
     upiId: '',
     paymentNote: 'Scan the QR code to pay ₹250 and upload your payment screenshot below.',
     paymentQrBase64: '',
+    notificationEmails: [],
     instructions: [
       'Select your events and fill in your participant & college details right here on the website.',
       'Scan the official QR code to pay the registration fee, then upload your payment screenshot.',

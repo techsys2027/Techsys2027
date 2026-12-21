@@ -7,6 +7,7 @@ import { requireAdmin, requireRole } from '../middleware/auth.js';
 import { uploadImage } from '../middleware/upload.js';
 import {
   eventSchema,
+  notificationEmailsUpdateSchema,
   paymentQrUpdateSchema,
   registrationStatusSchema,
   reorderSchema,
@@ -14,6 +15,7 @@ import {
   siteConfigSchema,
   slugify,
 } from '../utils/validators.js';
+import { sendRegistrationStatusEmail } from '../utils/mailer.js';
 
 const router = Router();
 router.use(requireAdmin);
@@ -25,7 +27,10 @@ router.use((req, res, next) => {
   const p = req.path;
   if (
     req.admin.role === 'registration' &&
-    (p.startsWith('/registrations') || p === '/payment-qr' || (p === '/settings' && req.method === 'GET'))
+    (p.startsWith('/registrations') ||
+      p === '/payment-qr' ||
+      p === '/notification-emails' ||
+      (p === '/settings' && req.method === 'GET'))
   ) {
     return next();
   }
@@ -419,7 +424,27 @@ router.patch('/registrations/:id/status', async (req, res, next) => {
     if (!updated) {
       return res.status(404).json({ error: 'Registration not found' });
     }
-    res.json({ registration: updated });
+
+    let emailResult = null;
+    if (parsed.data.status === 'verified' || parsed.data.status === 'rejected') {
+      try {
+        const settings = await repo.getSettings();
+        emailResult = await sendRegistrationStatusEmail({
+          registration: updated,
+          siteConfig: settings.publishedConfig,
+          status: parsed.data.status,
+          adminNote: parsed.data.admin_note || '',
+        });
+      } catch (mailErr) {
+        console.error(
+          `[Mailer] Failed to send ${parsed.data.status} email for ${updated.pass_code}:`,
+          mailErr?.message || mailErr
+        );
+        emailResult = { sent: false, reason: 'smtp_error' };
+      }
+    }
+
+    res.json({ registration: updated, emailResult });
   } catch (err) {
     next(err);
   }
@@ -467,6 +492,47 @@ router.put('/payment-qr', async (req, res, next) => {
       summary: parsed.data.paymentQrBase64
         ? 'Updated payment QR scanner'
         : 'Cleared payment QR scanner',
+      createdBy: req.admin.username,
+    });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/notification-emails', async (req, res, next) => {
+  try {
+    const parsed = notificationEmailsUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message || 'Invalid notification email list',
+      });
+    }
+
+    const cleaned = [];
+    const seen = new Set();
+    for (const raw of parsed.data.notificationEmails) {
+      const email = raw.trim();
+      if (!email) continue;
+      const key = email.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      cleaned.push(email);
+    }
+
+    const repo = await getRepo();
+    const current = await repo.getSettings();
+    const base = current.publishedConfig;
+    const nextConfig = {
+      ...base,
+      registration: {
+        ...base.registration,
+        notificationEmails: cleaned,
+      },
+    };
+    const result = await repo.publishConfig({
+      configObj: nextConfig,
+      summary: 'Updated notification email IDs',
       createdBy: req.admin.username,
     });
     res.json({ ok: true, ...result });

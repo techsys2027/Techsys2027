@@ -48,6 +48,7 @@ export interface SiteConfig {
     upiId?: string;
     paymentNote?: string;
     paymentQrBase64?: string;
+    notificationEmails?: string[];
     instructions: string[];
     generalInstructions: string[];
   };

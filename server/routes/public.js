@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { getRepo } from '../db/index.js';
 import { extractToken, getActiveSession } from '../middleware/auth.js';
 import { registrationSubmissionSchema } from '../utils/validators.js';
+import { sendAdminRegistrationNotification } from '../utils/mailer.js';
 
 const router = Router();
 
@@ -32,9 +33,21 @@ router.get('/site', async (req, res, next) => {
       repo.listSchedule({ withEventMeta: true }),
     ]);
 
+    const rawSiteConfig = isPreview ? settings.draftConfig : settings.publishedConfig;
+    const publicSiteConfig =
+      !isPreview && rawSiteConfig?.registration
+        ? {
+            ...rawSiteConfig,
+            registration: {
+              ...rawSiteConfig.registration,
+              notificationEmails: undefined,
+            },
+          }
+        : rawSiteConfig;
+
     res.json({
       isPreview,
-      siteConfig: isPreview ? settings.draftConfig : settings.publishedConfig,
+      siteConfig: publicSiteConfig,
       events,
       schedule: scheduleRows.map((row) => ({
         id: Number(row.id),
@@ -201,6 +214,19 @@ router.post('/register', registerLimiter, async (req, res, next) => {
       transaction_id: data.transaction_id,
       payment_proof_base64: data.payment_proof_base64,
     });
+
+    // Automatically notify configured admin email IDs (never fail registration if SMTP fails)
+    try {
+      await sendAdminRegistrationNotification({
+        registration,
+        siteConfig: settings.publishedConfig,
+      });
+    } catch (mailErr) {
+      console.error(
+        `[Mailer] Failed to send admin notification for ${registration.pass_code}:`,
+        mailErr?.message || mailErr
+      );
+    }
 
     res.status(201).json({
       ok: true,
