@@ -436,11 +436,12 @@ router.patch('/registrations/:id/status', async (req, res, next) => {
           adminNote: parsed.data.admin_note || '',
         });
       } catch (mailErr) {
+        const detail = String(mailErr?.code || mailErr?.message || 'unknown error').slice(0, 140);
         console.error(
           `[Mailer] Failed to send ${parsed.data.status} email for ${updated.pass_code}:`,
-          mailErr?.message || mailErr
+          detail
         );
-        emailResult = { sent: false, reason: 'smtp_error' };
+        emailResult = { sent: false, reason: 'smtp_error', error: detail };
       }
     }
 

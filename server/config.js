@@ -43,6 +43,10 @@ export const config = {
   cookieSameSite:
     process.env.COOKIE_SAMESITE ||
     (process.env.COOKIE_SECURE === 'true' ? 'none' : 'lax'),
+  brevo: {
+    apiKey: process.env.BREVO_API_KEY || '',
+    senderEmail: process.env.BREVO_SENDER_EMAIL || '',
+  },
   smtp: {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
     port: Number(process.env.SMTP_PORT || 465),

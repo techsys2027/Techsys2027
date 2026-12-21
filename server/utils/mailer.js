@@ -168,6 +168,78 @@ function buildStaffLine(registration) {
   return `${registration.staff_name} (${registration.staff_phone || registration.phone || '-'}) — Food: ${food}`;
 }
 
+function hasMailProvider() {
+  return Boolean(config.brevo.apiKey || (config.smtp.user && config.smtp.pass));
+}
+
+async function deliverEmail({
+  fromName,
+  fromEmail,
+  toList,
+  replyTo,
+  subject,
+  text,
+  html,
+}) {
+  // Prefer Brevo HTTPS API (Port 443) — works on Render Free Tier where SMTP ports 465/587 are blocked
+  if (config.brevo.apiKey) {
+    const senderEmail =
+      config.brevo.senderEmail || fromEmail || config.smtp.from || config.smtp.user;
+    if (!isValidEmail(senderEmail)) {
+      throw new Error(
+        'BREVO_SENDER_EMAIL is missing or invalid. Set it to your verified Brevo sender email.'
+      );
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'api-key': config.brevo.apiKey,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: fromName, email: senderEmail },
+          to: toList.map((email) => ({ email })),
+          replyTo: isValidEmail(replyTo) ? { email: replyTo } : undefined,
+          subject,
+          htmlContent: html,
+          textContent: text,
+        }),
+        signal: controller.signal,
+      });
+
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg = body?.message || body?.code || `HTTP ${res.status}`;
+        throw new Error(`Brevo API error (${res.status}): ${msg}`);
+      }
+      return { provider: 'brevo', messageId: body?.messageId || 'ok' };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // Fallback to Nodemailer SMTP (local dev / paid servers with open SMTP ports)
+  const transporter = getTransporter();
+  if (!transporter) {
+    throw new Error('Mail provider not configured');
+  }
+
+  const info = await transporter.sendMail({
+    from: { name: fromName, address: fromEmail },
+    to: toList.join(', '),
+    replyTo,
+    subject,
+    text,
+    html,
+  });
+  return { provider: 'smtp', messageId: info.messageId };
+}
+
 export async function sendAdminRegistrationNotification({
   registration,
   siteConfig,
@@ -180,16 +252,19 @@ export async function sendAdminRegistrationNotification({
     return { sent: false, reason: 'no_recipients' };
   }
 
-  const transporter = getTransporter();
-  if (!transporter) {
+  if (!hasMailProvider()) {
     console.warn(
-      `[Mailer] Skipped admin notification for ${registration.pass_code}: SMTP_USER / SMTP_PASS not configured.`
+      `[Mailer] Skipped admin notification for ${registration.pass_code}: BREVO_API_KEY or SMTP_USER/SMTP_PASS not configured.`
     );
     return { sent: false, reason: 'smtp_not_configured' };
   }
 
   const brandTitle = siteConfig?.brand?.title || "TECHSYS'27";
-  const fromAddress = config.smtp.from || config.smtp.user;
+  const fromAddress =
+    config.brevo.senderEmail ||
+    config.smtp.from ||
+    config.smtp.user ||
+    recipients[0];
   const studentCount =
     registration.total_participants ?? registration.participants?.length ?? 0;
   const food = registration.food_summary;
@@ -259,9 +334,10 @@ export async function sendAdminRegistrationNotification({
     </div>
   </div>`;
 
-  const info = await transporter.sendMail({
-    from: { name: brandTitle, address: fromAddress },
-    to: recipients.join(', '),
+  const info = await deliverEmail({
+    fromName: brandTitle,
+    fromEmail: fromAddress,
+    toList: recipients,
     replyTo: registration.email,
     subject,
     text,
@@ -269,9 +345,9 @@ export async function sendAdminRegistrationNotification({
   });
 
   console.log(
-    `[Mailer] Admin notification sent for ${registration.pass_code} to [${recipients.join(', ')}] (msgId=${info.messageId})`
+    `[Mailer] Admin notification sent (${info.provider}) for ${registration.pass_code} to [${recipients.join(', ')}] (msgId=${info.messageId})`
   );
-  return { sent: true, recipients };
+  return { sent: true, recipients, provider: info.provider };
 }
 
 export async function sendRegistrationStatusEmail({
@@ -289,10 +365,9 @@ export async function sendRegistrationStatusEmail({
     return { sent: false, reason: 'invalid_recipient' };
   }
 
-  const transporter = getTransporter();
-  if (!transporter) {
+  if (!hasMailProvider()) {
     console.warn(
-      `[Mailer] Skipped ${status} email for ${registration.pass_code}: SMTP_USER / SMTP_PASS not configured.`
+      `[Mailer] Skipped ${status} email for ${registration.pass_code}: BREVO_API_KEY or SMTP_USER/SMTP_PASS not configured.`
     );
     return { sent: false, reason: 'smtp_not_configured' };
   }
@@ -304,21 +379,34 @@ export async function sendRegistrationStatusEmail({
   // Use the FIRST email ID configured in Admin as primary sender display / replyTo
   const adminEmails = getNotificationEmails(siteConfig);
   const primaryAdminEmail =
-    adminEmails[0] || siteConfig?.contact?.email || config.smtp.user;
+    adminEmails[0] ||
+    siteConfig?.contact?.email ||
+    config.brevo.senderEmail ||
+    config.smtp.user;
 
-  // Use primaryAdminEmail as SMTP envelope `from` only if it matches the authenticated SMTP account
-  // or a custom SMTP_FROM is explicitly configured; otherwise show primaryAdminEmail in display name + replyTo
-  // so Gmail SMTP accepts the mail reliably without rejecting unverified senders.
-  const canSendDirectAsPrimary =
-    primaryAdminEmail.toLowerCase() === String(config.smtp.user).toLowerCase() ||
-    primaryAdminEmail.toLowerCase() === String(config.smtp.from || '').toLowerCase();
+  let fromAddress;
+  let fromName;
+  if (config.brevo.apiKey) {
+    fromAddress = config.brevo.senderEmail || primaryAdminEmail;
+    fromName =
+      fromAddress.toLowerCase() === primaryAdminEmail.toLowerCase()
+        ? brandTitle
+        : `${brandTitle} (${primaryAdminEmail})`;
+  } else {
+    // Use primaryAdminEmail as SMTP envelope `from` only if it matches the authenticated SMTP account
+    // or a custom SMTP_FROM is explicitly configured; otherwise show primaryAdminEmail in display name + replyTo
+    // so Gmail SMTP accepts the mail reliably without rejecting unverified senders.
+    const canSendDirectAsPrimary =
+      primaryAdminEmail.toLowerCase() === String(config.smtp.user).toLowerCase() ||
+      primaryAdminEmail.toLowerCase() === String(config.smtp.from || '').toLowerCase();
 
-  const fromAddress = canSendDirectAsPrimary
-    ? primaryAdminEmail
-    : config.smtp.from || config.smtp.user;
-  const fromName = canSendDirectAsPrimary
-    ? brandTitle
-    : `${brandTitle} (${primaryAdminEmail})`;
+    fromAddress = canSendDirectAsPrimary
+      ? primaryAdminEmail
+      : config.smtp.from || config.smtp.user;
+    fromName = canSendDirectAsPrimary
+      ? brandTitle
+      : `${brandTitle} (${primaryAdminEmail})`;
+  }
 
   const isApproved = status === 'verified';
   const statusHeading = isApproved
@@ -428,9 +516,10 @@ export async function sendRegistrationStatusEmail({
     </div>
   </div>`;
 
-  const info = await transporter.sendMail({
-    from: { name: fromName, address: fromAddress },
-    to: recipient,
+  const info = await deliverEmail({
+    fromName,
+    fromEmail: fromAddress,
+    toList: [recipient],
     replyTo: primaryAdminEmail,
     subject,
     text,
@@ -438,7 +527,7 @@ export async function sendRegistrationStatusEmail({
   });
 
   console.log(
-    `[Mailer] Status email (${status}) sent for ${registration.pass_code} to ${recipient} (replyTo=${primaryAdminEmail}, msgId=${info.messageId})`
+    `[Mailer] Status email (${status}, ${info.provider}) sent for ${registration.pass_code} to ${recipient} (replyTo=${primaryAdminEmail}, msgId=${info.messageId})`
   );
-  return { sent: true, to: recipient, from: primaryAdminEmail };
+  return { sent: true, to: recipient, from: primaryAdminEmail, provider: info.provider };
 }

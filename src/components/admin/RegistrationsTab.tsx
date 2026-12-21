@@ -125,7 +125,12 @@ export function RegistrationsTab({
     try {
       const res = await apiRequest<{
         registration: RegistrationItem;
-        emailResult?: { sent: boolean; reason?: string; to?: string } | null;
+        emailResult?: {
+          sent: boolean;
+          reason?: string;
+          to?: string;
+          error?: string;
+        } | null;
       }>(`/api/admin/registrations/${item.id}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
@@ -138,13 +143,15 @@ export function RegistrationsTab({
           );
         } else if (res.emailResult?.reason === 'smtp_not_configured') {
           push(
-            `${item.pass_code} marked as ${status} • Mail skipped (set SMTP_USER & SMTP_PASS on server)`,
+            `${item.pass_code} marked as ${status} • Mail skipped (set BREVO_API_KEY or SMTP creds on server)`,
             'info'
           );
         } else {
           push(
-            `${item.pass_code} marked as ${status} • Confirmation mail could not be sent`,
-            'info'
+            `${item.pass_code} marked as ${status} • Mail failed${
+              res.emailResult?.error ? `: ${res.emailResult.error}` : ''
+            }`,
+            'error'
           );
         }
       } else {
