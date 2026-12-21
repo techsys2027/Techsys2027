@@ -169,7 +169,11 @@ function buildStaffLine(registration) {
 }
 
 function hasMailProvider() {
-  return Boolean(config.brevo.apiKey || (config.smtp.user && config.smtp.pass));
+  return Boolean(
+    config.googleScriptMail.url ||
+      config.brevo.apiKey ||
+      (config.smtp.user && config.smtp.pass)
+  );
 }
 
 async function deliverEmail({
@@ -181,7 +185,53 @@ async function deliverEmail({
   text,
   html,
 }) {
-  // Prefer Brevo HTTPS API (Port 443) — works on Render Free Tier where SMTP ports 465/587 are blocked
+  // 1. Google Apps Script Web App (Port 443, NO OTP / NO 2FA, sends directly from your Gmail)
+  if (config.googleScriptMail.url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    try {
+      const res = await fetch(config.googleScriptMail.url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          secret: config.googleScriptMail.secret || '',
+          to: toList.join(','),
+          replyTo: isValidEmail(replyTo) ? replyTo : '',
+          senderName: fromName,
+          subject,
+          text,
+          html,
+        }),
+        signal: controller.signal,
+      });
+
+      const rawText = await res.text().catch(() => '');
+      let parsed = null;
+      try {
+        parsed = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        parsed = null;
+      }
+
+      if (!res.ok) {
+        throw new Error(`Google Script HTTP ${res.status}`);
+      }
+      if (parsed && parsed.ok === false) {
+        throw new Error(`Google Script error: ${parsed.error || 'send failed'}`);
+      }
+      if (!parsed || parsed.ok !== true) {
+        throw new Error(
+          'Google Script returned unexpected response (check Web App access is set to "Anyone").'
+        );
+      }
+      return { provider: 'google_script', messageId: parsed.messageId || 'ok' };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // 2. Brevo HTTPS API (Port 443) — works on Render Free Tier where SMTP ports 465/587 are blocked
   if (config.brevo.apiKey) {
     const senderEmail =
       config.brevo.senderEmail || fromEmail || config.smtp.from || config.smtp.user;
@@ -254,7 +304,7 @@ export async function sendAdminRegistrationNotification({
 
   if (!hasMailProvider()) {
     console.warn(
-      `[Mailer] Skipped admin notification for ${registration.pass_code}: BREVO_API_KEY or SMTP_USER/SMTP_PASS not configured.`
+      `[Mailer] Skipped admin notification for ${registration.pass_code}: GOOGLE_SCRIPT_MAIL_URL, BREVO_API_KEY, or SMTP creds not configured.`
     );
     return { sent: false, reason: 'smtp_not_configured' };
   }
@@ -367,7 +417,7 @@ export async function sendRegistrationStatusEmail({
 
   if (!hasMailProvider()) {
     console.warn(
-      `[Mailer] Skipped ${status} email for ${registration.pass_code}: BREVO_API_KEY or SMTP_USER/SMTP_PASS not configured.`
+      `[Mailer] Skipped ${status} email for ${registration.pass_code}: GOOGLE_SCRIPT_MAIL_URL, BREVO_API_KEY, or SMTP creds not configured.`
     );
     return { sent: false, reason: 'smtp_not_configured' };
   }
@@ -386,7 +436,10 @@ export async function sendRegistrationStatusEmail({
 
   let fromAddress;
   let fromName;
-  if (config.brevo.apiKey) {
+  if (config.googleScriptMail.url) {
+    fromAddress = primaryAdminEmail;
+    fromName = brandTitle;
+  } else if (config.brevo.apiKey) {
     fromAddress = config.brevo.senderEmail || primaryAdminEmail;
     fromName =
       fromAddress.toLowerCase() === primaryAdminEmail.toLowerCase()

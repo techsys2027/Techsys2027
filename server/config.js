@@ -43,6 +43,10 @@ export const config = {
   cookieSameSite:
     process.env.COOKIE_SAMESITE ||
     (process.env.COOKIE_SECURE === 'true' ? 'none' : 'lax'),
+  googleScriptMail: {
+    url: process.env.GOOGLE_SCRIPT_MAIL_URL || '',
+    secret: process.env.GOOGLE_SCRIPT_MAIL_SECRET || '',
+  },
   brevo: {
     apiKey: process.env.BREVO_API_KEY || '',
     senderEmail: process.env.BREVO_SENDER_EMAIL || '',

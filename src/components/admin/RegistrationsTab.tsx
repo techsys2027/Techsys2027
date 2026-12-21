@@ -143,7 +143,7 @@ export function RegistrationsTab({
           );
         } else if (res.emailResult?.reason === 'smtp_not_configured') {
           push(
-            `${item.pass_code} marked as ${status} • Mail skipped (set BREVO_API_KEY or SMTP creds on server)`,
+            `${item.pass_code} marked as ${status} • Mail skipped (configure mail provider on server)`,
             'info'
           );
         } else {
