@@ -40,6 +40,9 @@ export const config = {
   sessionCookieName: process.env.SESSION_COOKIE_NAME || 'techsys_admin_session',
   sessionTtlHours: Number(process.env.SESSION_TTL_HOURS || 24),
   cookieSecure: process.env.COOKIE_SECURE === 'true',
+  cookieSameSite:
+    process.env.COOKIE_SAMESITE ||
+    (process.env.COOKIE_SECURE === 'true' ? 'none' : 'lax'),
   uploadsDir: path.join(ROOT_DIR, 'server', 'uploads'),
   distDir: path.join(ROOT_DIR, 'dist'),
 };

@@ -63,7 +63,7 @@ export function requireRole(...allowedRoles) {
 export function setSessionCookie(res, token) {
   res.cookie(config.sessionCookieName, token, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: config.cookieSameSite,
     secure: config.cookieSecure,
     maxAge: config.sessionTtlHours * 60 * 60 * 1000,
     path: '/',
@@ -73,7 +73,7 @@ export function setSessionCookie(res, token) {
 export function clearSessionCookie(res) {
   res.clearCookie(config.sessionCookieName, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: config.cookieSameSite,
     secure: config.cookieSecure,
     path: '/',
   });

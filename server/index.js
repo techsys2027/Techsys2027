@@ -21,12 +21,23 @@ app.use(
   })
 );
 
-// Basic CORS for dev server separation
+// CORS for dev server and separated frontend hosting (e.g. Cloudflare Pages -> Render)
+const configuredOrigins = String(config.corsOrigin || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+const allowedOrigins = new Set([
+  ...configuredOrigins,
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]);
+
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  const allowed = [config.corsOrigin, 'http://localhost:5173', 'http://127.0.0.1:5173'];
-  if (origin && allowed.includes(origin)) {
+  const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
+  if (origin && allowedOrigins.has(normalizedOrigin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader(
       'Access-Control-Allow-Headers',

@@ -66,6 +66,9 @@ export function HomePage() {
         ? '/api/public/site?preview=draft'
         : '/api/public/site';
       const res = await apiRequest<PublicSiteResponse>(url);
+      if (!res?.siteConfig?.theme || !res?.siteConfig?.brand) {
+        throw new Error('Invalid site data received from API server.');
+      }
       setData(res);
       applyThemeVariables(res.siteConfig.theme);
       document.title = res.siteConfig.brand.tagline
