@@ -621,8 +621,21 @@ export function RegistrationModal({
                     PASS ID: {confirmation.pass_code}
                   </h3>
                   <p className="mx-auto mt-2 max-w-md text-xs text-[#9aa3b8] sm:text-sm">
-                    Your details, event teams, food counts, and payment proof screenshot are saved securely. Organizers will verify your payment soon.
+                    Your details, event teams, food counts, and payment proof screenshot are saved securely.
                   </p>
+
+                  {/* Important Spam / 24h Confirmation Mail Alert Box */}
+                  <div className="mx-auto mt-5 flex max-w-2xl items-start gap-3 rounded-2xl border border-[#C9A44C]/45 bg-[#C9A44C]/10 p-4 text-left">
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#C9A44C]" />
+                    <div className="text-xs leading-relaxed text-[#f5e7bf] sm:text-sm">
+                      <div className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.18em] text-[#C9A44C]">
+                        Important Notice — Confirmation Email
+                      </div>
+                      <p className="mt-1">
+                        Your registration has been submitted successfully. Once our admin team verifies your details and payment, you will receive a confirmation email within <strong>24 hours</strong>. If you do not find it in your <strong>Inbox</strong>, please kindly check your <strong>Spam folder</strong>.
+                      </p>
+                    </div>
+                  </div>
 
                   <div className="mx-auto mt-6 max-w-2xl space-y-4 rounded-2xl border border-white/12 bg-white/[0.03] p-4 text-left text-xs sm:p-5 sm:text-sm">
                     <div className="grid gap-3 sm:grid-cols-2">

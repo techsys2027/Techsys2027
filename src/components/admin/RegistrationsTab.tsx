@@ -51,6 +51,11 @@ export function RegistrationsTab({
   const [statusFilter, setStatusFilter] = useState<'all' | RegistrationStatus>('all');
   const [proofPreview, setProofPreview] = useState<RegistrationItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RegistrationItem | null>(null);
+  const [statusModal, setStatusModal] = useState<{
+    item: RegistrationItem;
+    status: 'verified' | 'rejected';
+  } | null>(null);
+  const [statusNote, setStatusNote] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
 
   const handleQrFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -120,7 +125,16 @@ export function RegistrationsTab({
     }
   };
 
-  const handleStatus = async (item: RegistrationItem, status: RegistrationStatus) => {
+  const openStatusModal = (item: RegistrationItem, status: 'verified' | 'rejected') => {
+    setStatusNote(item.admin_note || '');
+    setStatusModal({ item, status });
+  };
+
+  const handleStatus = async (
+    item: RegistrationItem,
+    status: RegistrationStatus,
+    adminNote = ''
+  ) => {
     setBusyId(item.id);
     try {
       const res = await apiRequest<{
@@ -133,7 +147,7 @@ export function RegistrationsTab({
         } | null;
       }>(`/api/admin/registrations/${item.id}/status`, {
         method: 'PATCH',
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, admin_note: adminNote }),
       });
       if (status === 'verified' || status === 'rejected') {
         if (res.emailResult?.sent) {
@@ -159,8 +173,10 @@ export function RegistrationsTab({
       }
       await onRefresh();
       if (proofPreview?.id === item.id) {
-        setProofPreview({ ...proofPreview, status });
+        setProofPreview({ ...proofPreview, status, admin_note: adminNote });
       }
+      setStatusModal(null);
+      setStatusNote('');
     } catch (err: any) {
       push(err?.message || 'Status update failed', 'error');
     } finally {
@@ -585,6 +601,12 @@ export function RegistrationsTab({
                           </span>
                         </div>
                       )}
+
+                      {reg.admin_note && (
+                        <p className="mt-2 rounded-lg border border-[#C9A44C]/25 bg-[#C9A44C]/8 px-2.5 py-1.5 text-[11px] text-[#f1e3b8]">
+                          <strong className="text-[#C9A44C]">Admin Note:</strong> {reg.admin_note}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -592,7 +614,7 @@ export function RegistrationsTab({
                     <button
                       type="button"
                       disabled={busyId === reg.id}
-                      onClick={() => handleStatus(reg, 'verified')}
+                      onClick={() => openStatusModal(reg, 'verified')}
                       className="inline-flex items-center gap-1 rounded-lg border border-[#10E86B]/35 bg-[#10E86B]/12 px-2.5 py-2 text-[11px] font-semibold text-[#10E86B] hover:bg-[#10E86B]/22"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
@@ -609,7 +631,7 @@ export function RegistrationsTab({
                     <button
                       type="button"
                       disabled={busyId === reg.id}
-                      onClick={() => handleStatus(reg, 'rejected')}
+                      onClick={() => openStatusModal(reg, 'rejected')}
                       className="rounded-lg border border-white/12 bg-white/[0.04] p-2 text-[#e57373] hover:bg-white/10"
                     >
                       <XCircle className="h-3.5 w-3.5" />
@@ -713,18 +735,125 @@ export function RegistrationsTab({
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                onClick={() => handleStatus(proofPreview, 'rejected')}
+                onClick={() => openStatusModal(proofPreview, 'rejected')}
                 className="rounded-xl border border-[#e57373]/40 bg-[#e57373]/12 px-4 py-2 text-xs font-semibold text-[#e57373]"
               >
                 Reject
               </button>
               <button
                 type="button"
-                onClick={() => handleStatus(proofPreview, 'verified')}
+                onClick={() => openStatusModal(proofPreview, 'verified')}
                 className="rounded-xl px-5 py-2 text-xs font-bold text-black"
                 style={{ background: 'linear-gradient(120deg, #10E86B, #C9A44C)' }}
               >
                 Verify Payment
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Verify / Reject with Optional Admin Suggestion / Comment Modal */}
+      {statusModal && (
+        <div
+          className="fixed inset-0 z-[270] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          onClick={() => {
+            if (busyId === null) setStatusModal(null);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-panel-strong w-full max-w-md rounded-3xl border border-white/15 p-5 sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div
+                  className="font-mono-tech text-[10px] font-semibold uppercase tracking-[0.2em]"
+                  style={{
+                    color: statusModal.status === 'verified' ? '#10E86B' : '#e57373',
+                  }}
+                >
+                  {statusModal.status === 'verified'
+                    ? 'Verify & Send Confirmation Mail'
+                    : 'Reject & Send Update Mail'}
+                </div>
+                <h3 className="font-syne mt-1 text-lg font-bold text-white">
+                  {statusModal.item.pass_code} — {statusModal.item.college}
+                </h3>
+                <p className="mt-0.5 text-xs text-[#9aa3b8]">
+                  Email will be sent to <span className="text-white">{statusModal.item.email}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => setStatusModal(null)}
+                className="rounded-lg border border-white/12 p-1.5 text-white/75 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4">
+              <label className={labelCls}>
+                Admin Suggestion / Comment (Optional — included in mail)
+              </label>
+              <textarea
+                rows={4}
+                maxLength={300}
+                value={statusNote}
+                onChange={(e) => setStatusNote(e.target.value)}
+                placeholder={
+                  statusModal.status === 'verified'
+                    ? 'e.g. Please bring your College ID card and Bonafide Certificate before 9:30 AM.'
+                    : 'e.g. Payment screenshot is unclear / UTR mismatch. Please reply with payment proof.'
+                }
+                className={`${inputCls} resize-none`}
+              />
+              <div className="mt-1 flex justify-between text-[10px] text-[#98a69e]">
+                <span>This note will appear directly inside the participant&apos;s email.</span>
+                <span className="font-mono-tech">{statusNote.length}/300</span>
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => setStatusModal(null)}
+                className="rounded-xl border border-white/12 px-4 py-2 text-xs font-semibold text-[#b8c4be] hover:bg-white/[0.05]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() =>
+                  handleStatus(
+                    statusModal.item,
+                    statusModal.status,
+                    statusNote.trim()
+                  )
+                }
+                className="rounded-xl px-5 py-2 text-xs font-bold uppercase tracking-[0.12em] disabled:opacity-60"
+                style={
+                  statusModal.status === 'verified'
+                    ? {
+                        background: 'linear-gradient(120deg, #10E86B, #C9A44C)',
+                        color: '#000',
+                      }
+                    : {
+                        backgroundColor: 'rgba(229, 115, 115, 0.2)',
+                        border: '1px solid rgba(229, 115, 115, 0.5)',
+                        color: '#f2a2a2',
+                      }
+                }
+              >
+                {busyId !== null
+                  ? 'Sending...'
+                  : statusModal.status === 'verified'
+                  ? 'Confirm Verify & Send Mail'
+                  : 'Confirm Reject & Send Mail'}
               </button>
             </div>
           </div>
