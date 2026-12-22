@@ -60,31 +60,31 @@ function buildParticipantsListHtml(registration) {
     ? registration.participants
     : [];
   if (participants.length === 0) {
-    return `<p style="margin:0;color:#b8c4be;">No participant list provided.</p>`;
+    return `<p style="margin:6px 0 0;color:#4b5563;font-size:14px;">No participant list provided.</p>`;
   }
   const rows = participants
     .map((p, idx) => {
       const foodLabel =
         p.food === 'veg' ? 'Veg' : p.food === 'non_veg' ? 'Non-Veg' : '-';
-      const phoneCell = p.phone ? ` &bull; ${escapeHtml(p.phone)}` : '';
+      const phoneCell = p.phone ? ` | ${escapeHtml(p.phone)}` : '';
       return `
         <tr>
-          <td style="padding:8px 10px;border-bottom:1px solid #1f2e26;color:#98a69e;">${idx + 1}</td>
-          <td style="padding:8px 10px;border-bottom:1px solid #1f2e26;color:#ffffff;font-weight:600;">${escapeHtml(p.name)}</td>
-          <td style="padding:8px 10px;border-bottom:1px solid #1f2e26;color:#cfd8d3;">${escapeHtml(p.class_name || '-')}${phoneCell}</td>
-          <td style="padding:8px 10px;border-bottom:1px solid #1f2e26;color:#10E86B;text-transform:uppercase;font-size:11px;">${escapeHtml(foodLabel)}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;color:#6b7280;">${idx + 1}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;color:#111827;font-weight:600;">${escapeHtml(p.name)}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;color:#374151;">${escapeHtml(p.class_name || '-')}${phoneCell}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;color:#374151;">${escapeHtml(foodLabel)}</td>
         </tr>`;
     })
     .join('');
 
   return `
-    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;margin-top:8px;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;margin-top:8px;border:1px solid #e5e7eb;">
       <thead>
-        <tr style="background:#0c1711;">
-          <th align="left" style="padding:8px 10px;color:#98a69e;font-size:11px;text-transform:uppercase;">#</th>
-          <th align="left" style="padding:8px 10px;color:#98a69e;font-size:11px;text-transform:uppercase;">Name</th>
-          <th align="left" style="padding:8px 10px;color:#98a69e;font-size:11px;text-transform:uppercase;">Class / Contact</th>
-          <th align="left" style="padding:8px 10px;color:#98a69e;font-size:11px;text-transform:uppercase;">Food</th>
+        <tr style="background:#f3f4f6;">
+          <th align="left" style="padding:8px 10px;color:#374151;font-size:12px;border-bottom:1px solid #e5e7eb;">#</th>
+          <th align="left" style="padding:8px 10px;color:#374151;font-size:12px;border-bottom:1px solid #e5e7eb;">Name</th>
+          <th align="left" style="padding:8px 10px;color:#374151;font-size:12px;border-bottom:1px solid #e5e7eb;">Class / Contact</th>
+          <th align="left" style="padding:8px 10px;color:#374151;font-size:12px;border-bottom:1px solid #e5e7eb;">Food</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
@@ -100,8 +100,8 @@ function buildEventTeamsHtml(registration) {
       ? registration.events_selected
       : [];
     return selected.length
-      ? `<p style="margin:6px 0 0;color:#cfd8d3;">${selected.map(escapeHtml).join(', ')}</p>`
-      : `<p style="margin:6px 0 0;color:#98a69e;">None</p>`;
+      ? `<p style="margin:6px 0 0;color:#374151;font-size:14px;">${selected.map(escapeHtml).join(', ')}</p>`
+      : `<p style="margin:6px 0 0;color:#6b7280;font-size:14px;">None</p>`;
   }
   return teams
     .map((t) => {
@@ -116,12 +116,38 @@ function buildEventTeamsHtml(registration) {
             .join(', ')
         : '';
       return `
-        <div style="margin-top:8px;padding:10px 12px;border:1px solid #1f2e26;border-radius:8px;background:#08110c;">
-          <strong style="color:#10E86B;">${escapeHtml(t.event_title)}</strong>
-          <div style="color:#dce5e0;font-size:13px;margin-top:3px;">${members || '-'}</div>
+        <div style="margin-top:8px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;">
+          <strong style="color:#0f7a3d;font-size:13px;">${escapeHtml(t.event_title)}</strong>
+          <div style="color:#1f2937;font-size:13px;margin-top:3px;">${members || '-'}</div>
         </div>`;
     })
     .join('');
+}
+
+function wrapEmailDocument({ title, accentColor, bodyHtml }) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f6f8;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#ffffff;border:1px solid #e5e7eb;border-top:4px solid ${accentColor};border-radius:8px;">
+          <tr>
+            <td style="padding:24px;">
+              ${bodyHtml}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 }
 
 function buildParticipantsListText(registration) {
@@ -320,7 +346,7 @@ export async function sendAdminRegistrationNotification({
   const food = registration.food_summary;
   const staffLine = buildStaffLine(registration);
 
-  const subject = `[${brandTitle}] New Registration: ${registration.pass_code} — ${registration.college}`;
+  const subject = `${brandTitle} New Registration - ${registration.pass_code} (${registration.college})`;
 
   const text = [
     `New registration received for ${brandTitle}`,
@@ -341,48 +367,48 @@ export async function sendAdminRegistrationNotification({
     'Event Teams:',
     buildEventTeamsText(registration),
     '',
-    'Please review and Verify or Reject in the Admin Dashboard.',
+    'Please review and verify or reject this registration in the Admin Dashboard.',
   ]
     .filter((line) => line !== undefined)
     .join('\n');
 
-  const html = `
-  <div style="background:#050806;color:#eef4f0;font-family:Arial,Helvetica,sans-serif;padding:24px;">
-    <div style="max-width:640px;margin:0 auto;background:#0a110d;border:1px solid #1d3226;border-radius:16px;padding:24px;">
-      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#10E86B;font-weight:700;">
-        ${escapeHtml(brandTitle)} &bull; New Registration Alert
-      </div>
-      <h2 style="margin:8px 0 4px;font-size:22px;color:#ffffff;">${escapeHtml(registration.college)}</h2>
-      <p style="margin:0 0 18px;color:#98a69e;font-size:13px;">Dept: ${escapeHtml(registration.department)}</p>
+  const html = wrapEmailDocument({
+    title: subject,
+    accentColor: '#0f7a3d',
+    bodyHtml: `
+      <p style="margin:0;font-size:12px;color:#0f7a3d;font-weight:700;">
+        ${escapeHtml(brandTitle)} - New Registration
+      </p>
+      <h2 style="margin:6px 0 4px;font-size:20px;color:#111827;">${escapeHtml(registration.college)}</h2>
+      <p style="margin:0 0 16px;color:#4b5563;font-size:13px;">Department: ${escapeHtml(registration.department)}</p>
 
-      <div style="display:inline-block;padding:8px 14px;border-radius:8px;background:#10E86B1f;border:1px solid #10E86B55;color:#10E86B;font-weight:700;font-size:15px;letter-spacing:1px;margin-bottom:18px;">
-        ID: ${escapeHtml(registration.pass_code)}
+      <div style="padding:10px 14px;border-radius:6px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-weight:700;font-size:14px;margin-bottom:16px;">
+        Registration ID: ${escapeHtml(registration.pass_code)}
       </div>
 
-      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;margin-bottom:18px;">
-        <tr><td style="padding:6px 0;color:#98a69e;width:160px;">Contact Email</td><td style="padding:6px 0;color:#fff;">${escapeHtml(registration.email)}</td></tr>
-        <tr><td style="padding:6px 0;color:#98a69e;">Staff Accompanying</td><td style="padding:6px 0;color:#fff;">${escapeHtml(staffLine)}</td></tr>
-        <tr><td style="padding:6px 0;color:#98a69e;">Total Students</td><td style="padding:6px 0;color:#fff;">${escapeHtml(studentCount)}</td></tr>
-        <tr><td style="padding:6px 0;color:#98a69e;">Total Amount</td><td style="padding:6px 0;color:#C9A44C;font-weight:700;">${escapeHtml(registration.amount_label)}</td></tr>
-        <tr><td style="padding:6px 0;color:#98a69e;">Transaction / UTR ID</td><td style="padding:6px 0;color:#fff;font-family:monospace;">${escapeHtml(registration.transaction_id)}</td></tr>
+      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;margin-bottom:16px;">
+        <tr><td style="padding:6px 0;color:#6b7280;width:160px;">Contact Email</td><td style="padding:6px 0;color:#111827;">${escapeHtml(registration.email)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Staff Accompanying</td><td style="padding:6px 0;color:#111827;">${escapeHtml(staffLine)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Total Students</td><td style="padding:6px 0;color:#111827;">${escapeHtml(studentCount)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Total Amount</td><td style="padding:6px 0;color:#111827;font-weight:700;">${escapeHtml(registration.amount_label)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Transaction / UTR ID</td><td style="padding:6px 0;color:#111827;">${escapeHtml(registration.transaction_id)}</td></tr>
         ${
           food
-            ? `<tr><td style="padding:6px 0;color:#98a69e;">Food Summary</td><td style="padding:6px 0;color:#dce5e0;">Veg: ${escapeHtml(food.total_veg)} &bull; Non-Veg: ${escapeHtml(food.total_non_veg)}</td></tr>`
+            ? `<tr><td style="padding:6px 0;color:#6b7280;">Food Summary</td><td style="padding:6px 0;color:#111827;">Veg: ${escapeHtml(food.total_veg)} | Non-Veg: ${escapeHtml(food.total_non_veg)}</td></tr>`
             : ''
         }
       </table>
 
-      <h3 style="margin:18px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#C9A44C;">Participants List (${escapeHtml(studentCount)})</h3>
+      <h3 style="margin:18px 0 6px;font-size:14px;color:#111827;">Participants List (${escapeHtml(studentCount)})</h3>
       ${buildParticipantsListHtml(registration)}
 
-      <h3 style="margin:20px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#C9A44C;">Event-Wise Teams</h3>
+      <h3 style="margin:18px 0 6px;font-size:14px;color:#111827;">Event-Wise Teams</h3>
       ${buildEventTeamsHtml(registration)}
 
-      <p style="margin:22px 0 0;padding-top:14px;border-top:1px solid #1f2e26;font-size:12px;color:#98a69e;">
+      <p style="margin:20px 0 0;padding-top:14px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;line-height:1.5;">
         Please log in to the ${escapeHtml(brandTitle)} Admin Dashboard to verify the payment screenshot and approve or reject this registration.
-      </p>
-    </div>
-  </div>`;
+      </p>`,
+  });
 
   const info = await deliverEmail({
     fromName: brandTitle,
@@ -463,12 +489,14 @@ export async function sendRegistrationStatusEmail({
 
   const isApproved = status === 'verified';
   const statusHeading = isApproved
-    ? 'REGISTRATION CONFIRMED'
-    : 'REGISTRATION REJECTED';
-  const statusColor = isApproved ? '#10E86B' : '#e57373';
+    ? 'Registration Confirmed'
+    : 'Registration Status Update';
+  const statusColor = isApproved ? '#0f7a3d' : '#b91c1c';
+  const statusBg = isApproved ? '#ecfdf5' : '#fef2f2';
+  const statusBorder = isApproved ? '#a7f3d0' : '#fecaca';
   const statusMessage = isApproved
-    ? `Congratulations! Your payment and registration for ${brandTitle} have been verified and accepted. Please bring your College ID card and show this Registration ID at the help desk on ${eventDate}.`
-    : `We are sorry to inform you that your registration for ${brandTitle} could not be approved at this time. Please contact the organizers by replying to this email if you need clarification regarding your payment or details.`;
+    ? `Your payment and registration for ${brandTitle} have been verified and accepted. Please bring your College ID card and show the Registration ID below at the help desk on ${eventDate}.`
+    : `Your registration for ${brandTitle} could not be approved at this time. Please reply to this email if you need clarification regarding your payment or registration details.`;
 
   const studentCount =
     registration.total_participants ?? registration.participants?.length ?? 0;
@@ -476,17 +504,19 @@ export async function sendRegistrationStatusEmail({
   const staffLine = buildStaffLine(registration);
 
   const subject = isApproved
-    ? `[${brandTitle}] Registration Confirmed — ${registration.pass_code}`
-    : `[${brandTitle}] Registration Update (${registration.pass_code}) — Rejected`;
+    ? `${brandTitle} Registration Confirmation (${registration.pass_code})`
+    : `${brandTitle} Registration Status Update (${registration.pass_code})`;
 
   const text = [
-    `${brandTitle} — ${statusHeading}`,
+    `Hello ${registration.college} team,`,
+    '',
+    `${brandTitle} - ${statusHeading}`,
     '',
     statusMessage,
-    adminNote ? `\nNote from Admin: ${adminNote}` : '',
+    adminNote ? `\nNote from Organizers: ${adminNote}` : '',
     '',
     `Registration ID: ${registration.pass_code}`,
-    `Status: ${isApproved ? 'ACCEPTED / CONFIRMED' : 'REJECTED'}`,
+    `Status: ${isApproved ? 'Confirmed' : 'Rejected'}`,
     `College: ${registration.college}`,
     `Department: ${registration.department}`,
     `Staff: ${staffLine}`,
@@ -501,73 +531,74 @@ export async function sendRegistrationStatusEmail({
     'Event-Wise Teams:',
     buildEventTeamsText(registration),
     '',
-    `For queries, reply to: ${primaryAdminEmail}`,
-    `${brandTitle} | ${collegeHost}`,
+    `Event Date: ${eventDate}`,
+    `Organized by: ${collegeHost}`,
+    `For queries, reply to this email (${primaryAdminEmail}).`,
   ]
     .filter((line) => line !== undefined)
     .join('\n');
 
-  const html = `
-  <div style="background:#050806;color:#eef4f0;font-family:Arial,Helvetica,sans-serif;padding:24px;">
-    <div style="max-width:640px;margin:0 auto;background:#0a110d;border:1px solid ${isApproved ? '#10E86B55' : '#e5737355'};border-radius:16px;padding:24px;">
-      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${statusColor};font-weight:700;">
-        ${escapeHtml(brandTitle)} &bull; ${escapeHtml(statusHeading)}
-      </div>
+  const html = wrapEmailDocument({
+    title: subject,
+    accentColor: statusColor,
+    bodyHtml: `
+      <p style="margin:0;font-size:12px;color:${statusColor};font-weight:700;">
+        ${escapeHtml(brandTitle)} - ${escapeHtml(statusHeading)}
+      </p>
 
-      <h2 style="margin:10px 0 8px;font-size:22px;color:#ffffff;">
-        ${isApproved ? 'Your Spot is Confirmed!' : 'Registration Could Not Be Verified'}
+      <h2 style="margin:8px 0 10px;font-size:20px;color:#111827;">
+        Hello ${escapeHtml(registration.college)} team,
       </h2>
-      <p style="margin:0 0 18px;color:#cfd8d3;font-size:14px;line-height:1.55;">
+      <p style="margin:0 0 16px;color:#374151;font-size:14px;line-height:1.6;">
         ${escapeHtml(statusMessage)}
       </p>
 
       ${
         adminNote
-          ? `<div style="margin-bottom:18px;padding:12px 14px;border-left:3px solid #C9A44C;background:#14180f;border-radius:6px;font-size:13px;color:#f1e3b8;">
+          ? `<div style="margin-bottom:16px;padding:12px 14px;border-left:3px solid #b45309;background:#fffbeb;border-radius:4px;font-size:13px;color:#78350f;">
               <strong>Note from Organizers:</strong> ${escapeHtml(adminNote)}
             </div>`
           : ''
       }
 
-      <div style="padding:14px 16px;border-radius:12px;background:#07100b;border:1px solid ${statusColor}66;margin-bottom:20px;">
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.6px;color:#98a69e;">
+      <div style="padding:14px 16px;border-radius:6px;background:${statusBg};border:1px solid ${statusBorder};margin-bottom:18px;">
+        <div style="font-size:11px;color:#4b5563;">
           Registration / Pass ID
         </div>
-        <div style="margin-top:4px;font-size:24px;font-weight:800;letter-spacing:2px;color:${statusColor};font-family:monospace;">
+        <div style="margin-top:4px;font-size:22px;font-weight:700;letter-spacing:1px;color:${statusColor};font-family:monospace;">
           ${escapeHtml(registration.pass_code)}
         </div>
-        <div style="margin-top:4px;font-size:12px;color:#dce5e0;">
-          Status: <strong style="color:${statusColor};">${isApproved ? 'ACCEPTED / CONFIRMED' : 'REJECTED'}</strong>
+        <div style="margin-top:4px;font-size:13px;color:#1f2937;">
+          Status: <strong style="color:${statusColor};">${isApproved ? 'Confirmed' : 'Rejected'}</strong>
         </div>
       </div>
 
-      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;margin-bottom:18px;">
-        <tr><td style="padding:6px 0;color:#98a69e;width:160px;">College</td><td style="padding:6px 0;color:#fff;font-weight:600;">${escapeHtml(registration.college)}</td></tr>
-        <tr><td style="padding:6px 0;color:#98a69e;">Department</td><td style="padding:6px 0;color:#fff;">${escapeHtml(registration.department)}</td></tr>
-        <tr><td style="padding:6px 0;color:#98a69e;">Staff Accompanying</td><td style="padding:6px 0;color:#fff;">${escapeHtml(staffLine)}</td></tr>
-        <tr><td style="padding:6px 0;color:#98a69e;">Total Students</td><td style="padding:6px 0;color:#fff;">${escapeHtml(studentCount)}</td></tr>
-        <tr><td style="padding:6px 0;color:#98a69e;">Amount</td><td style="padding:6px 0;color:#C9A44C;font-weight:700;">${escapeHtml(registration.amount_label)}</td></tr>
-        <tr><td style="padding:6px 0;color:#98a69e;">Transaction / UTR ID</td><td style="padding:6px 0;color:#fff;font-family:monospace;">${escapeHtml(registration.transaction_id)}</td></tr>
+      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;margin-bottom:16px;">
+        <tr><td style="padding:6px 0;color:#6b7280;width:160px;">College</td><td style="padding:6px 0;color:#111827;font-weight:600;">${escapeHtml(registration.college)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Department</td><td style="padding:6px 0;color:#111827;">${escapeHtml(registration.department)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Staff Accompanying</td><td style="padding:6px 0;color:#111827;">${escapeHtml(staffLine)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Total Students</td><td style="padding:6px 0;color:#111827;">${escapeHtml(studentCount)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Amount</td><td style="padding:6px 0;color:#111827;font-weight:700;">${escapeHtml(registration.amount_label)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Transaction / UTR ID</td><td style="padding:6px 0;color:#111827;">${escapeHtml(registration.transaction_id)}</td></tr>
         ${
           food
-            ? `<tr><td style="padding:6px 0;color:#98a69e;">Food Summary</td><td style="padding:6px 0;color:#dce5e0;">Veg: ${escapeHtml(food.total_veg)} &bull; Non-Veg: ${escapeHtml(food.total_non_veg)}</td></tr>`
+            ? `<tr><td style="padding:6px 0;color:#6b7280;">Food Summary</td><td style="padding:6px 0;color:#111827;">Veg: ${escapeHtml(food.total_veg)} | Non-Veg: ${escapeHtml(food.total_non_veg)}</td></tr>`
             : ''
         }
       </table>
 
-      <h3 style="margin:18px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#C9A44C;">Registered Participants List (${escapeHtml(studentCount)})</h3>
+      <h3 style="margin:18px 0 6px;font-size:14px;color:#111827;">Registered Participants List (${escapeHtml(studentCount)})</h3>
       ${buildParticipantsListHtml(registration)}
 
-      <h3 style="margin:20px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#C9A44C;">Event-Wise Team Assignments</h3>
+      <h3 style="margin:18px 0 6px;font-size:14px;color:#111827;">Event-Wise Team Assignments</h3>
       ${buildEventTeamsHtml(registration)}
 
-      <div style="margin-top:24px;padding-top:14px;border-top:1px solid #1f2e26;font-size:12px;color:#98a69e;line-height:1.5;">
-        Sent from: <strong style="color:#dce5e0;">${escapeHtml(primaryAdminEmail)}</strong><br/>
-        Event Date: ${escapeHtml(eventDate)} &bull; ${escapeHtml(collegeHost)}<br/>
-        For any queries, simply reply to this email.
-      </div>
-    </div>
-  </div>`;
+      <div style="margin-top:22px;padding-top:14px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;line-height:1.6;">
+        Event Date: ${escapeHtml(eventDate)}<br/>
+        ${escapeHtml(brandTitle)} | ${escapeHtml(collegeHost)}<br/>
+        For any queries, please reply to this email (${escapeHtml(primaryAdminEmail)}).
+      </div>`,
+  });
 
   const info = await deliverEmail({
     fromName,
