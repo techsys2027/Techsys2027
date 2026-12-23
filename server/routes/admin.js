@@ -16,8 +16,19 @@ import {
   slugify,
 } from '../utils/validators.js';
 import { sendRegistrationStatusEmail } from '../utils/mailer.js';
+import { invalidatePublicCache } from '../utils/publicCache.js';
 
 const router = Router();
+router.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.on('finish', () => {
+      if (res.statusCode >= 200 && res.statusCode < 400) {
+        invalidatePublicCache();
+      }
+    });
+  }
+  next();
+});
 router.use(requireAdmin);
 
 // Protect CMS routes strictly for super_admin, while letting registration desk access

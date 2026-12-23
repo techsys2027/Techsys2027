@@ -8,8 +8,20 @@ import {
   scoreSheetSchema,
 } from '../utils/validators.js';
 
+import { invalidatePublicCache } from '../utils/publicCache.js';
+
 const router = Router();
 router.use(requireAdmin);
+router.use((req, res, next) => {
+  if (req.method === 'PUT' && req.path === '/my-event') {
+    res.on('finish', () => {
+      if (res.statusCode >= 200 && res.statusCode < 400) {
+        invalidatePublicCache();
+      }
+    });
+  }
+  next();
+});
 
 // ── EVENT COORDINATOR: View own assigned event + live registered teams ──
 router.get('/my-event', requireRole('event_coordinator'), async (req, res, next) => {

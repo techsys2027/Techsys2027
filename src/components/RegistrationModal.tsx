@@ -130,6 +130,18 @@ export function RegistrationModal({
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [error, setError] = useState('');
+  const scrollBodyRef = React.useRef<HTMLDivElement>(null);
+
+  const showError = (msg: string) => {
+    setError(msg);
+    push(msg, 'error');
+  };
+
+  useEffect(() => {
+    if (error && scrollBodyRef.current) {
+      scrollBodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [error]);
 
   // Step 1: College, Staff & Overall Participants List (NO defaults for Yes/No or Veg/Non-Veg)
   const [college, setCollege] = useState('');
@@ -363,11 +375,11 @@ export function RegistrationModal({
     setError('');
     if (step === 1) {
       const err = validateStep1();
-      if (err) return setError(err);
+      if (err) return showError(err);
       setStep(2);
     } else if (step === 2) {
       const err = validateStep2();
-      if (err) return setError(err);
+      if (err) return showError(err);
       const unassigned = getUnassignedParticipants();
       if (unassigned.length > 0) {
         setUnassignedWarning(unassigned);
@@ -376,7 +388,7 @@ export function RegistrationModal({
       setStep(3);
     } else if (step === 3) {
       const err = validateStep3();
-      if (err) return setError(err);
+      if (err) return showError(err);
       setStep(4);
     }
   };
@@ -399,7 +411,7 @@ export function RegistrationModal({
       setProofBase64(b64);
       push(`Screenshot ready (${formatBase64SizeKb(b64)})`, 'success');
     } catch (err: any) {
-      setError(err?.message || 'Could not process screenshot.');
+      showError(err?.message || 'Could not process screenshot.');
     } finally {
       setCompressing(false);
       e.target.value = '';
@@ -412,23 +424,23 @@ export function RegistrationModal({
     const err1 = validateStep1();
     if (err1) {
       setStep(1);
-      return setError(err1);
+      return showError(err1);
     }
     const err2 = validateStep2();
     if (err2) {
       setStep(2);
-      return setError(err2);
+      return showError(err2);
     }
     const err3 = validateStep3();
     if (err3) {
       setStep(3);
-      return setError(err3);
+      return showError(err3);
     }
     if (transactionId.trim().length < 4) {
-      return setError('Please enter your UPI Transaction / UTR ID.');
+      return showError('Please enter your UPI Transaction / UTR ID.');
     }
     if (!proofBase64) {
-      return setError('Please upload your payment proof screenshot.');
+      return showError('Please upload your payment proof screenshot.');
     }
 
     const pMap = new Map(participants.map((p) => [p.id, p]));
@@ -480,7 +492,7 @@ export function RegistrationModal({
       setConfirmation(res.registration);
       push('Registration submitted successfully!', 'success');
     } catch (err: any) {
-      setError(err?.message || 'Failed to submit registration. Please try again.');
+      showError(err?.message || 'Failed to submit registration. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -608,7 +620,10 @@ export function RegistrationModal({
             </div>
 
             {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6">
+            <div
+              ref={scrollBodyRef}
+              className="flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6"
+            >
               {confirmation ? (
                 <div className="py-4 text-center">
                   <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#10E86B]/50 bg-[#10E86B]/15 text-[#10E86B]">
@@ -752,8 +767,20 @@ export function RegistrationModal({
               ) : (
                 <form id="techsys-reg-form" onSubmit={handleSubmit} className="space-y-5">
                   {error && (
-                    <div className="rounded-xl border border-[#C9A44C]/55 bg-[#C9A44C]/12 px-4 py-3 text-xs text-[#f0d899]">
-                      {error}
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2.5 rounded-xl border border-red-500/60 bg-red-950/65 px-4 py-3 text-xs font-medium text-red-100"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                      <span className="flex-1">{error}</span>
+                      <button
+                        type="button"
+                        onClick={() => setError('')}
+                        aria-label="Dismiss error"
+                        className="text-red-300/70 hover:text-white"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   )}
 
@@ -1419,6 +1446,25 @@ export function RegistrationModal({
                 </form>
               )}
             </div>
+
+            {/* Always-visible error strip above sticky footer */}
+            {!confirmation && error && (
+              <div
+                role="alert"
+                className="shrink-0 flex items-center gap-2.5 border-t border-red-500/50 bg-red-950/90 px-4 py-2.5 text-xs font-medium text-red-100 sm:px-7"
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
+                <span className="flex-1">{error}</span>
+                <button
+                  type="button"
+                  onClick={() => setError('')}
+                  aria-label="Dismiss error"
+                  className="text-red-300/70 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
 
             {/* Sticky Footer Navigation */}
             {!confirmation && (

@@ -5,6 +5,13 @@ import { extractToken, getActiveSession } from '../middleware/auth.js';
 import { registrationSubmissionSchema } from '../utils/validators.js';
 import { sendAdminRegistrationNotification } from '../utils/mailer.js';
 
+import {
+  getCachedEvents,
+  getCachedSchedule,
+  getCachedSite,
+  setCachedSite,
+} from '../utils/publicCache.js';
+
 const router = Router();
 
 const registerLimiter = rateLimit({
@@ -27,6 +34,14 @@ router.get('/site', async (req, res, next) => {
       if (session) isPreview = true;
     }
 
+    if (!isPreview) {
+      const cached = getCachedSite();
+      if (cached) {
+        res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+        return res.json(cached);
+      }
+    }
+
     const [settings, events, scheduleRows] = await Promise.all([
       repo.getSettings(),
       repo.listEvents({ onlyPublished: !isPreview }),
@@ -45,7 +60,7 @@ router.get('/site', async (req, res, next) => {
           }
         : rawSiteConfig;
 
-    res.json({
+    const payload = {
       isPreview,
       siteConfig: publicSiteConfig,
       events,
@@ -66,7 +81,14 @@ router.get('/site', async (req, res, next) => {
         publishedAt: settings.publishedAt,
         updatedAt: settings.updatedAt,
       },
-    });
+    };
+
+    if (!isPreview) {
+      setCachedSite(payload);
+      res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+    }
+
+    res.json(payload);
   } catch (err) {
     next(err);
   }
@@ -74,6 +96,8 @@ router.get('/site', async (req, res, next) => {
 
 router.get('/events', async (_req, res, next) => {
   try {
+    const cached = getCachedEvents();
+    if (cached) return res.json(cached);
     const repo = await getRepo();
     const events = await repo.listEvents({ onlyPublished: true });
     res.json({ events });
@@ -84,6 +108,8 @@ router.get('/events', async (_req, res, next) => {
 
 router.get('/schedule', async (_req, res, next) => {
   try {
+    const cached = getCachedSchedule();
+    if (cached) return res.json(cached);
     const repo = await getRepo();
     const schedule = await repo.listSchedule();
     res.json({ schedule });

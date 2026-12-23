@@ -27,6 +27,11 @@ import { apiRequest } from '../lib/api';
 import { applyThemeVariables } from '../lib/theme';
 import { getEventIcon } from '../lib/icons';
 import { getEventLogoUrl } from '../lib/logos';
+import {
+  INITIAL_SITE_SNAPSHOT,
+  readCachedSite,
+  writeCachedSite,
+} from '../lib/siteCache';
 import { CinematicIntro } from '../components/CinematicIntro';
 import { CountdownHUD } from '../components/CountdownHUD';
 import { EventModal } from '../components/EventModal';
@@ -48,14 +53,22 @@ export function HomePage() {
   const isPreviewRequest = searchParams.get('preview') === 'draft';
   const { push } = useToast();
 
-  const [data, setData] = useState<PublicSiteResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initialSnapshot = useMemo<PublicSiteResponse | null>(() => {
+    if (isPreviewRequest) return null;
+    return readCachedSite() || INITIAL_SITE_SNAPSHOT;
+  }, [isPreviewRequest]);
+
+  const [data, setData] = useState<PublicSiteResponse | null>(initialSnapshot);
+  const [loading, setLoading] = useState<boolean>(isPreviewRequest);
   const [error, setError] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [registerOpen, setRegisterOpen] = useState(false);
   const [preselectedEvent, setPreselectedEvent] = useState<string | undefined>(undefined);
   const [scheduleFilter, setScheduleFilter] = useState<'all' | 'event' | 'ceremony' | 'break'>('all');
-  const [showIntro, setShowIntro] = useState(false);
+  // Start the full-length intro animation immediately without waiting for network round-trip
+  const [showIntro, setShowIntro] = useState<boolean>(
+    !isPreviewRequest && Boolean(initialSnapshot?.siteConfig.brand.introEnabled ?? true)
+  );
 
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -75,20 +88,30 @@ export function HomePage() {
         ? `${res.siteConfig.brand.title} — ${res.siteConfig.brand.tagline} | ${res.siteConfig.brand.college}`
         : `${res.siteConfig.brand.title} | ${res.siteConfig.brand.college}`;
 
-      // Play the graphic opening sequence every time the website opens (skip only for CMS draft preview)
-      if (res.siteConfig.brand.introEnabled && !isPreviewRequest) {
-        setShowIntro(true);
+      if (!isPreviewRequest) {
+        writeCachedSite(res);
+        if (!res.siteConfig.brand.introEnabled) {
+          setShowIntro(false);
+        }
       }
     } catch (err: any) {
-      setError(err?.message || 'Unable to load event data.');
+      const message = err?.message || 'Unable to load latest event data.';
+      if (isPreviewRequest) {
+        setError(message);
+      } else {
+        push(message, 'error');
+      }
     } finally {
       setLoading(false);
     }
-  }, [isPreviewRequest]);
+  }, [isPreviewRequest, push]);
 
   useEffect(() => {
+    if (initialSnapshot?.siteConfig?.theme) {
+      applyThemeVariables(initialSnapshot.siteConfig.theme);
+    }
     loadSite();
-  }, [loadSite]);
+  }, [loadSite, initialSnapshot]);
 
   // GSAP scroll reveals after data renders
   useEffect(() => {
@@ -502,17 +525,20 @@ export function HomePage() {
                   </p>
                 )}
 
-                <div className="mt-9 grid gap-4 sm:grid-cols-3">
+                <div className="mt-9 grid gap-3 sm:grid-cols-3 xl:gap-4">
                   {(cfg.about.highlights || []).map((item, i) => (
                     <TiltCard3D
                       key={i}
                       maxTilt={8}
-                      className="glass-panel rounded-2xl border border-white/10 p-5 transition hover:border-[#10E86B]/45"
+                      className="glass-panel min-w-0 rounded-2xl border border-white/10 p-4 transition hover:border-[#10E86B]/45 xl:p-5"
                     >
                       <div className="font-mono-tech text-[10px] uppercase tracking-[0.22em] text-[#9aa3b8]">
                         {item.label}
                       </div>
-                      <div className="font-display mt-2 text-lg font-extrabold text-neon-gradient sm:text-xl">
+                      <div
+                        className="font-display mt-2 pr-1 font-extrabold leading-tight tracking-normal text-neon-gradient"
+                        style={{ fontSize: 'clamp(0.76rem, 1.15vw, 1.02rem)' }}
+                      >
                         {item.value}
                       </div>
                     </TiltCard3D>
@@ -548,7 +574,7 @@ export function HomePage() {
 
                       <div className="relative z-10 my-auto flex flex-col items-center justify-center text-center">
                         <div className="font-display text-6xl font-black tracking-[0.12em] text-neon-gradient sm:text-7xl">
-                          {events.length}
+                          {events.filter((e) => e.slug !== 'valedictory').length}
                         </div>
                         <div className="font-mono-tech mt-2 text-xs uppercase tracking-[0.28em] text-white/80">
                           Curated Arena Events
@@ -642,6 +668,8 @@ export function HomePage() {
                         <img
                           src={ev.banner_url || eventLogo!}
                           alt={`${ev.title} background`}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover opacity-28 transition-all duration-700 group-hover:scale-105 group-hover:opacity-44"
                         />
                         <div
@@ -834,7 +862,7 @@ export function HomePage() {
 
                       {/* Session card */}
                       <div
-                        className={`glass-panel flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-white/10 px-4 py-3.5 transition-all duration-300 sm:ml-6 sm:gap-3 sm:px-5 sm:py-4 ${
+                        className={`glass-panel flex min-w-0 flex-1 flex-col items-start gap-2 rounded-2xl border border-white/10 px-4 py-3.5 transition-all duration-300 sm:ml-6 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-4 ${
                           clickable
                             ? 'group-hover:border-[#10E86B]/45 group-hover:bg-white/[0.06]'
                             : ''
@@ -857,7 +885,7 @@ export function HomePage() {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-4">
+                        <div className="flex w-full items-center justify-between gap-4 border-t border-white/[0.06] pt-2 sm:w-auto sm:justify-start sm:border-t-0 sm:pt-0">
                           <span className="inline-flex items-center gap-1.5 font-mono-tech text-xs text-[#b8c1d4]">
                             <MapPin className="h-3.5 w-3.5" style={{ color: accent }} />
                             {item.venue}

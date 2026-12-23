@@ -68,7 +68,10 @@ export function AdminLoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {error && (
-            <div className="rounded-xl border border-[#C9A44C]/45 bg-[#C9A44C]/12 px-4 py-3 text-xs text-[#f0d899]">
+            <div
+              role="alert"
+              className="rounded-xl border border-red-500/60 bg-red-950/60 px-4 py-3 text-xs font-medium text-red-200"
+            >
               {error}
             </div>
           )}

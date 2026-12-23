@@ -18,6 +18,39 @@ export function resolveApiUrl(path: string): string {
   return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
 }
 
+function extractErrorMessage(payload: any, status: number): string {
+  if (payload?.error && typeof payload.error === 'string' && payload.error !== 'Validation failed') {
+    return payload.error;
+  }
+  const details = payload?.details;
+  if (details && typeof details === 'object') {
+    const fieldErrors = details.fieldErrors && typeof details.fieldErrors === 'object'
+      ? details.fieldErrors
+      : details;
+    for (const [field, val] of Object.entries(fieldErrors)) {
+      if (Array.isArray(val) && val.length > 0 && typeof val[0] === 'string') {
+        return `${field}: ${val[0]}`;
+      }
+      if (typeof val === 'string' && val.trim()) {
+        return val;
+      }
+    }
+    if (Array.isArray(details.formErrors) && typeof details.formErrors[0] === 'string') {
+      return details.formErrors[0];
+    }
+  }
+  if (payload?.error && typeof payload.error === 'string') return payload.error;
+  if (payload?.message && typeof payload.message === 'string' && !payload.message.trim().startsWith('<')) {
+    return payload.message;
+  }
+  if (status === 413) return 'Uploaded image is too large. Please choose a smaller screenshot.';
+  if (status === 429) return 'Too many requests. Please wait a moment and try again.';
+  if (status === 401) return 'Session expired or invalid credentials. Please sign in again.';
+  if (status === 403) return 'You do not have permission to perform this action.';
+  if (status >= 500) return 'Server error occurred. Please try again in a moment.';
+  return `Request failed (${status})`;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
@@ -28,11 +61,19 @@ export async function apiRequest<T>(
     ...((options.headers as Record<string, string>) || {}),
   };
 
-  const res = await fetch(resolveApiUrl(path), {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  let res: Response;
+  try {
+    res = await fetch(resolveApiUrl(path), {
+      ...options,
+      headers,
+      credentials: 'include',
+    });
+  } catch {
+    throw new ApiError(
+      'Unable to reach the server. Please check your internet connection and try again.',
+      0
+    );
+  }
 
   let payload: any = null;
   const contentType = res.headers.get('content-type') || '';
@@ -46,7 +87,7 @@ export async function apiRequest<T>(
 
   if (!res.ok) {
     throw new ApiError(
-      payload?.error || payload?.message || `Request failed (${res.status})`,
+      extractErrorMessage(payload, res.status),
       res.status,
       payload?.details
     );
@@ -56,7 +97,7 @@ export async function apiRequest<T>(
     throw new ApiError(
       API_BASE_URL
         ? 'API server returned an invalid response. Check VITE_API_BASE_URL.'
-        : 'API server is not configured. Set VITE_API_BASE_URL to your Render backend URL.',
+        : 'API server is not configured. Set VITE_API_BASE_URL to your backend URL.',
       res.status
     );
   }

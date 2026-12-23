@@ -52,7 +52,7 @@ export function Navbar({ config, onOpenRegister }: NavbarProps) {
               className="flex items-center gap-2 sm:gap-2.5 group"
             >
               <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#C9A44C]/45 bg-white p-0.5 transition-transform duration-300 group-hover:scale-105"
+                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#C9A44C]/45 bg-white p-0.5 transition-transform duration-300 group-hover:scale-105"
                 style={{
                   boxShadow: '0 0 16px -6px rgba(201,164,76,0.55)',
                 }}
@@ -60,7 +60,7 @@ export function Navbar({ config, onOpenRegister }: NavbarProps) {
                 <img
                   src={COLLEGE_LOGO_URL}
                   alt="Rajapalayam Rajus' College logo"
-                  className="h-full w-full rounded-full object-cover"
+                  className="h-full w-full rounded-[6px] object-contain"
                 />
               </div>
               <div

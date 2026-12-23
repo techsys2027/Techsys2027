@@ -1,26 +1,41 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { ToastProvider } from './components/Toast';
 import { CustomCursor } from './components/CustomCursor';
 import { HomePage } from './pages/HomePage';
-import { AdminLoginPage } from './pages/AdminLoginPage';
-import { AdminDashboard } from './pages/AdminDashboard';
-import { EventPortalPage } from './pages/EventPortalPage';
-import { PrizePortalPage } from './pages/PrizePortalPage';
-import { RegistrationPortalPage } from './pages/RegistrationPortalPage';
+
+// Code-split admin & role portals so public homepage loads dramatically faster
+const AdminLoginPage = lazy(() =>
+  import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
+);
+const AdminDashboard = lazy(() =>
+  import('./pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const EventPortalPage = lazy(() =>
+  import('./pages/EventPortalPage').then((m) => ({ default: m.EventPortalPage }))
+);
+const PrizePortalPage = lazy(() =>
+  import('./pages/PrizePortalPage').then((m) => ({ default: m.PrizePortalPage }))
+);
+const RegistrationPortalPage = lazy(() =>
+  import('./pages/RegistrationPortalPage').then((m) => ({
+    default: m.RegistrationPortalPage,
+  }))
+);
+
+function RouteSpinner() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-black text-white">
+      <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-[#10E86B]" />
+    </div>
+  );
+}
 
 function ProtectedPortalRoute() {
   const { admin, loading } = useAuth();
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-black text-white">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-[#10E86B]" />
-      </div>
-    );
-  }
-  if (!admin) {
-    return <Navigate to="/admin/login" replace />;
-  }
+  if (loading) return <RouteSpinner />;
+  if (!admin) return <Navigate to="/admin/login" replace />;
   if (admin.role === 'event_coordinator') return <EventPortalPage />;
   if (admin.role === 'prize_distributor') return <PrizePortalPage />;
   if (admin.role === 'registration') return <RegistrationPortalPage />;
@@ -59,13 +74,15 @@ export default function App() {
         <BrowserRouter>
           <CursorGate />
           <PoweredByBadge />
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/admin/login" element={<AdminLoginPage />} />
-            <Route path="/admin" element={<ProtectedPortalRoute />} />
-            <Route path="/admin/*" element={<ProtectedPortalRoute />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense fallback={<RouteSpinner />}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin" element={<ProtectedPortalRoute />} />
+              <Route path="/admin/*" element={<ProtectedPortalRoute />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </ToastProvider>
