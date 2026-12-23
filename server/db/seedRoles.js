@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
 import { initDatabase, closeDatabase } from './index.js';
@@ -11,7 +10,7 @@ async function main() {
   const creds = [];
 
   for (const u of ROLE_USERS) {
-    const password = `TS27-${crypto.randomBytes(5).toString('base64url')}`;
+    const password = `Techsys27@${u.username}`;
     const password_hash = await bcrypt.hash(password, 12);
     await repo.upsertRoleUser({
       username: u.username,

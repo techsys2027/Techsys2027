@@ -1,18 +1,18 @@
 export const ROLE_USERS = [
   {
-    username: 'mystery_awaits',
+    username: 'mystery',
     display_name: 'Mystery Awaits Coordinator',
     role: 'event_coordinator',
     assigned_event_slug: 'mystery-awaits',
   },
   {
-    username: 'word_rush',
+    username: 'word',
     display_name: 'Word Rush Coordinator',
     role: 'event_coordinator',
     assigned_event_slug: 'word-rush',
   },
   {
-    username: 'idea_ignite',
+    username: 'idea',
     display_name: 'Idea Ignite Coordinator',
     role: 'event_coordinator',
     assigned_event_slug: 'idea-ignite',
@@ -30,7 +30,7 @@ export const ROLE_USERS = [
     assigned_event_slug: 'promptopia',
   },
   {
-    username: 'talent_spotlight',
+    username: 'talent',
     display_name: 'Talent Spot Light Coordinator',
     role: 'event_coordinator',
     assigned_event_slug: 'talent-spot-light',
@@ -42,7 +42,7 @@ export const ROLE_USERS = [
     assigned_event_slug: null,
   },
   {
-    username: 'prize_distributor',
+    username: 'prize',
     display_name: 'Prize Distributor',
     role: 'prize_distributor',
     assigned_event_slug: null,
