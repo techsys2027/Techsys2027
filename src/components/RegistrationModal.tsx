@@ -29,7 +29,8 @@ import { compressImageToBase64, formatBase64SizeKb } from '../lib/imageToBase64'
 import { getEventLogoUrl } from '../lib/logos';
 import { useToast } from './Toast';
 
-const MAX_PARTICIPANTS = 14;
+const MAX_PARTICIPANTS = 16;
+const MAX_EVENTS_PER_PARTICIPANT = 2;
 
 interface RegistrationModalProps {
   open: boolean;
@@ -255,6 +256,17 @@ export function RegistrationModal({
     return null;
   };
 
+  const getMemberAssignedEvents = (
+    memberId: string,
+    selections: Record<string, string[]> = eventSelections
+  ): string[] => {
+    const events: string[] = [];
+    for (const [title, ids] of Object.entries(selections)) {
+      if (ids.includes(memberId)) events.push(title);
+    }
+    return events;
+  };
+
   const toggleMemberForEvent = (eventTitle: string, memberId: string, maxLimit: number) => {
     setError('');
     setEventSelections((prev) => {
@@ -263,11 +275,21 @@ export function RegistrationModal({
         return { ...prev, [eventTitle]: current.filter((id) => id !== memberId) };
       }
 
+      const memberName =
+        participants.find((p) => p.id === memberId)?.name || 'This participant';
+
+      // Enforce maximum 2 events per participant
+      const alreadyAssigned = getMemberAssignedEvents(memberId, prev);
+      if (alreadyAssigned.length >= MAX_EVENTS_PER_PARTICIPANT) {
+        const msg = `Limit reached! ${memberName} is already selected in ${alreadyAssigned.length} events (${alreadyAssigned.join(', ')}). One participant can join a maximum of ${MAX_EVENTS_PER_PARTICIPANT} events only.`;
+        setError(msg);
+        push(msg, 'error');
+        return prev;
+      }
+
       // Check timing clash matrix before allowing assignment
       const clashEvent = findMemberClash(eventTitle, memberId, prev);
       if (clashEvent) {
-        const memberName =
-          participants.find((p) => p.id === memberId)?.name || 'This participant';
         const msg = `Timing clash! ${memberName} is already in ${clashEvent}. Same participant cannot join ${clashEvent} & ${eventTitle} (choose Promptopia or Talent Spot Light instead).`;
         setError(msg);
         push(msg, 'error');
@@ -348,6 +370,11 @@ export function RegistrationModal({
         if (clash) {
           const mName = participants.find((p) => p.id === mid)?.name || 'A participant';
           return `Timing clash: ${mName} cannot be assigned to both ${title} and ${clash}.`;
+        }
+        const memberEvents = getMemberAssignedEvents(mid);
+        if (memberEvents.length > MAX_EVENTS_PER_PARTICIPANT) {
+          const mName = participants.find((p) => p.id === mid)?.name || 'A participant';
+          return `Limit exceeded: ${mName} can participate in a maximum of ${MAX_EVENTS_PER_PARTICIPANT} events only.`;
         }
       }
     }
@@ -1095,6 +1122,9 @@ export function RegistrationModal({
                                   <div className="flex flex-wrap gap-2">
                                     {validParticipants.map((p) => {
                                       const picked = assignedIds.includes(p.id);
+                                      const memberEventCount = getMemberAssignedEvents(p.id).length;
+                                      const atMaxEvents =
+                                        !picked && memberEventCount >= MAX_EVENTS_PER_PARTICIPANT;
                                       const clashTitle = !picked
                                         ? findMemberClash(ev.title, p.id)
                                         : null;
@@ -1108,6 +1138,8 @@ export function RegistrationModal({
                                           className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition ${
                                             picked
                                               ? 'border-[#10E86B] bg-[#10E86B]/20 text-white'
+                                              : atMaxEvents
+                                              ? 'border-red-400/40 bg-red-500/[0.08] text-red-200 hover:border-red-400'
                                               : clashTitle
                                               ? 'border-[#C9A44C]/40 bg-[#C9A44C]/[0.07] text-[#e7cf8e] hover:border-[#C9A44C]'
                                               : 'border-white/12 bg-white/[0.04] text-[#b8c4be] hover:border-white/30'
@@ -1117,6 +1149,8 @@ export function RegistrationModal({
                                             className={`h-2 w-2 rounded-full ${
                                               picked
                                                 ? 'bg-[#10E86B]'
+                                                : atMaxEvents
+                                                ? 'bg-red-400'
                                                 : clashTitle
                                                 ? 'bg-[#C9A44C]'
                                                 : 'bg-white/25'
@@ -1126,7 +1160,12 @@ export function RegistrationModal({
                                           <span className="text-[10px] opacity-75">
                                             ({p.class_name})
                                           </span>
-                                          {clashTitle && (
+                                          {atMaxEvents && (
+                                            <span className="rounded bg-red-500/20 px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold uppercase text-red-300">
+                                              Max {MAX_EVENTS_PER_PARTICIPANT}/{MAX_EVENTS_PER_PARTICIPANT}
+                                            </span>
+                                          )}
+                                          {!atMaxEvents && clashTitle && (
                                             <span className="rounded bg-[#C9A44C]/20 px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold uppercase text-[#C9A44C]">
                                               Clash: {clashTitle}
                                             </span>

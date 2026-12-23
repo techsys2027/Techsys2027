@@ -104,6 +104,9 @@ export const DEFAULT_SITE_CONFIG = {
     ],
     generalInstructions: [
       'Registration: 9:30 AM – 10:00 AM.',
+      'Only UG students are allowed. PG students are not allowed.',
+      'Maximum 16 participants allowed per college/department.',
+      'Each participant can participate in a maximum of 2 events only.',
       'Only one team per department.',
       'Ensure event timings do not clash.',
       'Carry College ID card and Bonafide Certificate.',

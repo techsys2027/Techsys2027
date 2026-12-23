@@ -119,8 +119,8 @@ router.get('/schedule', async (_req, res, next) => {
 });
 
 // POST /api/public/register — 4-step registration with clash matrix, exact team size check
-// (all events except Talent Spot Light / As You Like It), staff toggle, max 14 participants,
-// server-side fee calculation, and base64 payment screenshot storage in Firebase Firestore.
+// (all events except Talent Spot Light / As You Like It), staff toggle, max 16 participants,
+// max 2 events per participant, server-side fee calculation, and base64 payment screenshot storage.
 router.post('/register', registerLimiter, async (req, res, next) => {
   try {
     const parsed = registrationSubmissionSchema.safeParse(req.body);
@@ -156,6 +156,22 @@ router.post('/register', registerLimiter, async (req, res, next) => {
           });
         }
         assignedMorningByMember.set(m.id, team.event_title);
+      }
+    }
+
+    // Server-side maximum 2 events per participant enforcement
+    const eventCountByMember = new Map();
+    for (const team of data.event_teams) {
+      const evTitle = String(team.event_title || '').trim();
+      for (const m of team.members) {
+        const list = eventCountByMember.get(m.id) || [];
+        if (!list.includes(evTitle)) list.push(evTitle);
+        if (list.length > 2) {
+          return res.status(400).json({
+            error: `Limit exceeded: ${m.name} can participate in a maximum of 2 events only (${list.join(', ')}).`,
+          });
+        }
+        eventCountByMember.set(m.id, list);
       }
     }
 

@@ -90,29 +90,28 @@ export function Footer({ config, onReplayIntro }: FooterProps) {
                 Admin Panel
               </Link>
             </div>
+            <div className="mt-6 flex flex-col items-start gap-2.5">
+              <span className="font-mono-tech text-[10px] uppercase tracking-[0.26em] text-[#98a69e]">
+                Powered by
+              </span>
+              <a
+                href="https://inovexa-technologies.netlify.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Inovexa Technologies — Your Vision, Our Technology"
+                className="group inline-flex items-center rounded-2xl border border-white/15 bg-white px-4 py-2.5 shadow-[0_0_28px_-10px_rgba(16,232,107,0.45)] transition duration-300 hover:-translate-y-0.5 hover:border-[#10E86B]/70 hover:shadow-[0_0_34px_-6px_rgba(16,232,107,0.65)]"
+              >
+                <img
+                  src="/img/inovexa-logo.jpg"
+                  alt="Inovexa Technologies — Your Vision, Our Technology"
+                  className="h-9 w-auto object-contain sm:h-11"
+                />
+              </a>
+            </div>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-center gap-3 border-t border-white/[0.07] pt-7">
-          <span className="font-mono-tech text-[10px] uppercase tracking-[0.26em] text-[#98a69e]">
-            Powered by
-          </span>
-          <a
-            href="https://inovexa-technologies.netlify.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Inovexa Technologies — Your Vision, Our Technology"
-            className="group inline-flex items-center rounded-2xl border border-white/15 bg-white px-4 py-2.5 shadow-[0_0_28px_-10px_rgba(16,232,107,0.45)] transition duration-300 hover:-translate-y-0.5 hover:border-[#10E86B]/70 hover:shadow-[0_0_34px_-6px_rgba(16,232,107,0.65)]"
-          >
-            <img
-              src="/img/inovexa-logo.jpg"
-              alt="Inovexa Technologies — Your Vision, Our Technology"
-              className="h-9 w-auto object-contain sm:h-11"
-            />
-          </a>
-        </div>
-
-        <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-white/[0.07] pt-6 text-xs text-[#7e879b] sm:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/[0.07] pt-6 text-xs text-[#7e879b] sm:flex-row">
           <p>{config.footer.copyright}</p>
           <p className="font-mono-tech text-[10px] uppercase tracking-[0.2em]">
             {config.brand.eventDateLabel} • {config.brand.eventType}

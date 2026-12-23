@@ -567,7 +567,7 @@ export function HomePage() {
 
                       <div className="relative z-10 flex items-center justify-between">
                         <span className="font-mono-tech text-[10px] uppercase tracking-[0.24em] text-[#10E86B]">
-                          SYS.PROFILE // 2027
+                          Number of Events
                         </span>
                         <Sparkles className="h-4 w-4 text-[#C9A44C]" />
                       </div>
