@@ -137,13 +137,13 @@ function getPublicSiteUrl() {
 
 function buildBrandHeaderHtml({ brandTitle, collegeHost, departmentName }) {
   const siteUrl = getPublicSiteUrl();
-  const collegeLogo = `${siteUrl}/img/clg.jpeg`;
-  const csLogo = `${siteUrl}/img/logo.png`;
+  const collegeLogo = `${siteUrl}/img/email-college-logo.png`;
+  const deptLogo = `${siteUrl}/img/email-dept-logo.png`;
   return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-bottom:1px solid #e5e7eb;margin-bottom:18px;padding-bottom:14px;">
       <tr>
-        <td width="64" valign="middle" style="padding-bottom:14px;">
-          <img src="${escapeHtml(collegeLogo)}" alt="Rajapalayam Rajus' College Logo" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:8px;object-fit:contain;border:1px solid #e5e7eb;background:#ffffff;" />
+        <td width="82" valign="middle" style="padding-bottom:14px;">
+          <img src="${escapeHtml(collegeLogo)}" alt="Rajapalayam Rajus' College Logo" width="76" style="display:block;width:76px;height:auto;max-height:60px;object-fit:contain;" />
         </td>
         <td align="center" valign="middle" style="padding:0 10px 14px;">
           <div style="font-size:18px;font-weight:800;letter-spacing:1px;color:#0f7a3d;line-height:1.2;">
@@ -156,8 +156,8 @@ function buildBrandHeaderHtml({ brandTitle, collegeHost, departmentName }) {
             ${escapeHtml(departmentName)}
           </div>
         </td>
-        <td width="64" align="right" valign="middle" style="padding-bottom:14px;">
-          <img src="${escapeHtml(csLogo)}" alt="TECHSYS'27 CS Logo" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:8px;object-fit:contain;border:1px solid #e5e7eb;background:#ffffff;" />
+        <td width="72" align="right" valign="middle" style="padding-bottom:14px;">
+          <img src="${escapeHtml(deptLogo)}" alt="TECHSYS CS Family Department Logo" width="60" height="60" style="display:block;width:60px;height:60px;object-fit:contain;" />
         </td>
       </tr>
     </table>`;
