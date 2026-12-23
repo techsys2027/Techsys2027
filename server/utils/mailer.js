@@ -124,6 +124,123 @@ function buildEventTeamsHtml(registration) {
     .join('');
 }
 
+function getPublicSiteUrl() {
+  const explicit = String(process.env.PUBLIC_SITE_URL || '').trim().replace(/\/+$/, '');
+  if (explicit) return explicit;
+  const rawOrigins = String(config.corsOrigin || '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  const httpsOrigin = rawOrigins.find((o) => o.startsWith('https://'));
+  return httpsOrigin || 'https://techsys2027.pages.dev';
+}
+
+function buildBrandHeaderHtml({ brandTitle, collegeHost, departmentName }) {
+  const siteUrl = getPublicSiteUrl();
+  const collegeLogo = `${siteUrl}/img/clg.jpeg`;
+  const csLogo = `${siteUrl}/img/logo.png`;
+  return `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-bottom:1px solid #e5e7eb;margin-bottom:18px;padding-bottom:14px;">
+      <tr>
+        <td width="64" valign="middle" style="padding-bottom:14px;">
+          <img src="${escapeHtml(collegeLogo)}" alt="Rajapalayam Rajus' College Logo" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:8px;object-fit:contain;border:1px solid #e5e7eb;background:#ffffff;" />
+        </td>
+        <td align="center" valign="middle" style="padding:0 10px 14px;">
+          <div style="font-size:18px;font-weight:800;letter-spacing:1px;color:#0f7a3d;line-height:1.2;">
+            ${escapeHtml(brandTitle)}
+          </div>
+          <div style="font-size:14px;font-weight:700;color:#111827;margin-top:2px;line-height:1.25;">
+            ${escapeHtml(collegeHost)}
+          </div>
+          <div style="font-size:11px;color:#4b5563;margin-top:2px;line-height:1.25;">
+            ${escapeHtml(departmentName)}
+          </div>
+        </td>
+        <td width="64" align="right" valign="middle" style="padding-bottom:14px;">
+          <img src="${escapeHtml(csLogo)}" alt="TECHSYS'27 CS Logo" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:8px;object-fit:contain;border:1px solid #e5e7eb;background:#ffffff;" />
+        </td>
+      </tr>
+    </table>`;
+}
+
+function formatBillDate(dateStr) {
+  const d = dateStr ? new Date(String(dateStr).replace(' ', 'T') + (String(dateStr).includes('Z') || String(dateStr).includes('+') ? '' : 'Z')) : new Date();
+  if (Number.isNaN(d.getTime())) return new Date().toLocaleDateString('en-IN');
+  return d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+function buildPaymentReceiptHtml({ registration, studentCount, feePerParticipant, totalAmount, isApproved }) {
+  const billNo = `BILL-${registration.pass_code}`;
+  const billDate = formatBillDate(registration.created_at);
+  const staffAttending =
+    registration.staff_attending !== false && Boolean(registration.staff_name);
+
+  return `
+    <div style="margin:20px 0;border:1px solid #d1d5db;border-radius:8px;overflow:hidden;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;background:#f9fafb;border-bottom:1px solid #d1d5db;">
+        <tr>
+          <td style="padding:10px 14px;">
+            <strong style="font-size:13px;color:#111827;">Payment Receipt / Bill</strong>
+            <div style="font-size:11px;color:#6b7280;margin-top:2px;">
+              Bill No: ${escapeHtml(billNo)} | Date: ${escapeHtml(billDate)}
+            </div>
+          </td>
+          <td align="right" style="padding:10px 14px;">
+            <span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${isApproved ? '#dcfce7' : '#fee2e2'};color:${isApproved ? '#166534' : '#991b1b'};border:1px solid ${isApproved ? '#86efac' : '#fca5a5'};">
+              ${isApproved ? 'PAID &amp; VERIFIED' : 'NOT APPROVED'}
+            </span>
+          </td>
+        </tr>
+      </table>
+
+      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr style="background:#f3f4f6;">
+            <th align="left" style="padding:8px 14px;color:#374151;font-size:11px;border-bottom:1px solid #e5e7eb;">Description</th>
+            <th align="center" style="padding:8px 10px;color:#374151;font-size:11px;border-bottom:1px solid #e5e7eb;">Qty</th>
+            <th align="right" style="padding:8px 10px;color:#374151;font-size:11px;border-bottom:1px solid #e5e7eb;">Rate</th>
+            <th align="right" style="padding:8px 14px;color:#374151;font-size:11px;border-bottom:1px solid #e5e7eb;">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:9px 14px;border-bottom:1px solid #e5e7eb;color:#111827;">
+              Registration Fee (${escapeHtml(registration.college)})
+            </td>
+            <td align="center" style="padding:9px 10px;border-bottom:1px solid #e5e7eb;color:#374151;">${escapeHtml(studentCount)}</td>
+            <td align="right" style="padding:9px 10px;border-bottom:1px solid #e5e7eb;color:#374151;">&#8377;${escapeHtml(feePerParticipant)}</td>
+            <td align="right" style="padding:9px 14px;border-bottom:1px solid #e5e7eb;color:#111827;font-weight:600;">&#8377;${escapeHtml(totalAmount)}</td>
+          </tr>
+          ${
+            staffAttending
+              ? `<tr>
+                  <td style="padding:9px 14px;border-bottom:1px solid #e5e7eb;color:#374151;">
+                    Accompanying Staff (${escapeHtml(registration.staff_name)}) - Entry &amp; Food
+                  </td>
+                  <td align="center" style="padding:9px 10px;border-bottom:1px solid #e5e7eb;color:#374151;">1</td>
+                  <td align="right" style="padding:9px 10px;border-bottom:1px solid #e5e7eb;color:#0f7a3d;">Free</td>
+                  <td align="right" style="padding:9px 14px;border-bottom:1px solid #e5e7eb;color:#0f7a3d;font-weight:600;">&#8377;0</td>
+                </tr>`
+              : ''
+          }
+          <tr style="background:#f9fafb;">
+            <td colspan="3" align="right" style="padding:10px 10px;color:#111827;font-weight:700;font-size:13px;">
+              Total Amount Paid (UTR: ${escapeHtml(registration.transaction_id)})
+            </td>
+            <td align="right" style="padding:10px 14px;color:#0f7a3d;font-weight:800;font-size:15px;">
+              &#8377;${escapeHtml(totalAmount)}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>`;
+}
+
 function wrapEmailDocument({ title, accentColor, bodyHtml }) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -450,6 +567,8 @@ export async function sendRegistrationStatusEmail({
 
   const brandTitle = siteConfig?.brand?.title || "TECHSYS'27";
   const collegeHost = siteConfig?.brand?.college || "Rajapalayam Rajus' College";
+  const departmentName =
+    siteConfig?.brand?.department || 'Department of Computer Science (UG & PG)';
   const eventDate = siteConfig?.brand?.eventDateLabel || '21 January 2027';
 
   // Use the FIRST email ID configured in Admin as primary sender display / replyTo
@@ -500,14 +619,25 @@ export async function sendRegistrationStatusEmail({
 
   const studentCount =
     registration.total_participants ?? registration.participants?.length ?? 0;
+  const totalAmount = Number(registration.total_amount || 0) ||
+    Number(String(registration.amount_label || '').replace(/[^\d]/g, '')) || 0;
+  const feePerParticipant =
+    Number(registration.fee_per_participant || 0) ||
+    (studentCount > 0 ? Math.round(totalAmount / studentCount) : 250);
+  const billNo = `BILL-${registration.pass_code}`;
+  const billDate = formatBillDate(registration.created_at);
   const food = registration.food_summary;
   const staffLine = buildStaffLine(registration);
 
   const subject = isApproved
-    ? `${brandTitle} Registration Confirmation (${registration.pass_code})`
+    ? `${brandTitle} Registration Confirmation & Receipt (${registration.pass_code})`
     : `${brandTitle} Registration Status Update (${registration.pass_code})`;
 
   const text = [
+    `${brandTitle}`,
+    `${collegeHost}`,
+    `${departmentName}`,
+    '----------------------------------------',
     `Hello ${registration.college} team,`,
     '',
     `${brandTitle} - ${statusHeading}`,
@@ -517,12 +647,19 @@ export async function sendRegistrationStatusEmail({
     '',
     `Registration ID: ${registration.pass_code}`,
     `Status: ${isApproved ? 'Confirmed' : 'Rejected'}`,
+    '',
+    'Payment Receipt / Bill',
+    `Bill No: ${billNo}`,
+    `Bill Date: ${billDate}`,
+    `Registration Fee: ${studentCount} student(s) x Rs.${feePerParticipant} = Rs.${totalAmount}`,
+    `Transaction / UTR ID: ${registration.transaction_id}`,
+    `Total Amount Paid: Rs.${totalAmount}`,
+    `Payment Status: ${isApproved ? 'PAID & VERIFIED' : 'NOT APPROVED'}`,
+    '',
     `College: ${registration.college}`,
     `Department: ${registration.department}`,
     `Staff: ${staffLine}`,
     `Total Students: ${studentCount}`,
-    `Total Amount: ${registration.amount_label}`,
-    `Transaction / UTR ID: ${registration.transaction_id}`,
     food ? `Food Summary: Veg ${food.total_veg} | Non-Veg ${food.total_non_veg}` : '',
     '',
     'Registered Participants List:',
@@ -532,7 +669,8 @@ export async function sendRegistrationStatusEmail({
     buildEventTeamsText(registration),
     '',
     `Event Date: ${eventDate}`,
-    `Organized by: ${collegeHost}`,
+    `${brandTitle} | ${collegeHost}`,
+    `${departmentName}`,
     `For queries, reply to this email (${primaryAdminEmail}).`,
   ]
     .filter((line) => line !== undefined)
@@ -542,11 +680,13 @@ export async function sendRegistrationStatusEmail({
     title: subject,
     accentColor: statusColor,
     bodyHtml: `
+      ${buildBrandHeaderHtml({ brandTitle, collegeHost, departmentName })}
+
       <p style="margin:0;font-size:12px;color:${statusColor};font-weight:700;">
-        ${escapeHtml(brandTitle)} - ${escapeHtml(statusHeading)}
+        ${escapeHtml(statusHeading)}
       </p>
 
-      <h2 style="margin:8px 0 10px;font-size:20px;color:#111827;">
+      <h2 style="margin:6px 0 10px;font-size:20px;color:#111827;">
         Hello ${escapeHtml(registration.college)} team,
       </h2>
       <p style="margin:0 0 16px;color:#374151;font-size:14px;line-height:1.6;">
@@ -573,13 +713,19 @@ export async function sendRegistrationStatusEmail({
         </div>
       </div>
 
+      ${buildPaymentReceiptHtml({
+        registration,
+        studentCount,
+        feePerParticipant,
+        totalAmount,
+        isApproved,
+      })}
+
       <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;margin-bottom:16px;">
         <tr><td style="padding:6px 0;color:#6b7280;width:160px;">College</td><td style="padding:6px 0;color:#111827;font-weight:600;">${escapeHtml(registration.college)}</td></tr>
         <tr><td style="padding:6px 0;color:#6b7280;">Department</td><td style="padding:6px 0;color:#111827;">${escapeHtml(registration.department)}</td></tr>
         <tr><td style="padding:6px 0;color:#6b7280;">Staff Accompanying</td><td style="padding:6px 0;color:#111827;">${escapeHtml(staffLine)}</td></tr>
         <tr><td style="padding:6px 0;color:#6b7280;">Total Students</td><td style="padding:6px 0;color:#111827;">${escapeHtml(studentCount)}</td></tr>
-        <tr><td style="padding:6px 0;color:#6b7280;">Amount</td><td style="padding:6px 0;color:#111827;font-weight:700;">${escapeHtml(registration.amount_label)}</td></tr>
-        <tr><td style="padding:6px 0;color:#6b7280;">Transaction / UTR ID</td><td style="padding:6px 0;color:#111827;">${escapeHtml(registration.transaction_id)}</td></tr>
         ${
           food
             ? `<tr><td style="padding:6px 0;color:#6b7280;">Food Summary</td><td style="padding:6px 0;color:#111827;">Veg: ${escapeHtml(food.total_veg)} | Non-Veg: ${escapeHtml(food.total_non_veg)}</td></tr>`
@@ -594,8 +740,9 @@ export async function sendRegistrationStatusEmail({
       ${buildEventTeamsHtml(registration)}
 
       <div style="margin-top:22px;padding-top:14px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;line-height:1.6;">
+        <strong style="color:#111827;">${escapeHtml(brandTitle)}</strong> &bull; ${escapeHtml(collegeHost)}<br/>
+        ${escapeHtml(departmentName)}<br/>
         Event Date: ${escapeHtml(eventDate)}<br/>
-        ${escapeHtml(brandTitle)} | ${escapeHtml(collegeHost)}<br/>
         For any queries, please reply to this email (${escapeHtml(primaryAdminEmail)}).
       </div>`,
   });

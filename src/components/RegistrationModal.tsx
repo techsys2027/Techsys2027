@@ -308,6 +308,9 @@ export function RegistrationModal({
       if (participants[i].class_name.trim().length < 1) {
         return `Enter Class / Year for Participant #${i + 1}.`;
       }
+      if (participants[i].food !== 'veg' && participants[i].food !== 'non_veg') {
+        return `Please select Veg or Non-Veg for ${participants[i].name.trim() || `Participant #${i + 1}`}.`;
+      }
     }
     return null;
   };

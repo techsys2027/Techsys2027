@@ -205,6 +205,15 @@
 }
 
 /* Subtle cinema scanline overlay */
+@keyframes global-loader-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
 .scanline-overlay {
   background: repeating-linear-gradient(
     to bottom,

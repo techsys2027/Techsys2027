@@ -1,3 +1,5 @@
+import { beginGlobalLoad, endGlobalLoad } from '../components/GlobalLoader';
+
 export class ApiError extends Error {
   status: number;
   details?: unknown;
@@ -51,56 +53,70 @@ function extractErrorMessage(payload: any, status: number): string {
   return `Request failed (${status})`;
 }
 
+export interface ApiRequestOptions extends RequestInit {
+  showLoader?: boolean;
+}
+
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit = {}
+  options: ApiRequestOptions = {}
 ): Promise<T> {
-  const isFormData = options.body instanceof FormData;
+  const { showLoader, ...fetchOptions } = options;
+  const method = String(fetchOptions.method || 'GET').toUpperCase();
+  const shouldShowLoader =
+    typeof showLoader === 'boolean' ? showLoader : method !== 'GET' && method !== 'HEAD';
+
+  const isFormData = fetchOptions.body instanceof FormData;
   const headers: Record<string, string> = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
-    ...((options.headers as Record<string, string>) || {}),
+    ...((fetchOptions.headers as Record<string, string>) || {}),
   };
 
-  let res: Response;
+  if (shouldShowLoader) beginGlobalLoad();
   try {
-    res = await fetch(resolveApiUrl(path), {
-      ...options,
-      headers,
-      credentials: 'include',
-    });
-  } catch {
-    throw new ApiError(
-      'Unable to reach the server. Please check your internet connection and try again.',
-      0
-    );
-  }
+    let res: Response;
+    try {
+      res = await fetch(resolveApiUrl(path), {
+        ...fetchOptions,
+        headers,
+        credentials: 'include',
+      });
+    } catch {
+      throw new ApiError(
+        'Unable to reach the server. Please check your internet connection and try again.',
+        0
+      );
+    }
 
-  let payload: any = null;
-  const contentType = res.headers.get('content-type') || '';
-  const isJson = contentType.includes('application/json');
-  if (isJson) {
-    payload = await res.json().catch(() => null);
-  } else {
-    const text = await res.text().catch(() => '');
-    payload = text ? { message: text } : null;
-  }
+    let payload: any = null;
+    const contentType = res.headers.get('content-type') || '';
+    const isJson = contentType.includes('application/json');
+    if (isJson) {
+      payload = await res.json().catch(() => null);
+    } else {
+      const text = await res.text().catch(() => '');
+      payload = text ? { message: text } : null;
+    }
 
-  if (!res.ok) {
-    throw new ApiError(
-      extractErrorMessage(payload, res.status),
-      res.status,
-      payload?.details
-    );
-  }
+    if (!res.ok) {
+      throw new ApiError(
+        extractErrorMessage(payload, res.status),
+        res.status,
+        payload?.details
+      );
+    }
 
-  if (!isJson || payload === null) {
-    throw new ApiError(
-      API_BASE_URL
-        ? 'API server returned an invalid response. Check VITE_API_BASE_URL.'
-        : 'API server is not configured. Set VITE_API_BASE_URL to your backend URL.',
-      res.status
-    );
-  }
+    if (!isJson || payload === null) {
+      throw new ApiError(
+        API_BASE_URL
+          ? 'API server returned an invalid response. Check VITE_API_BASE_URL.'
+          : 'API server is not configured. Set VITE_API_BASE_URL to your backend URL.',
+        res.status
+      );
+    }
 
-  return payload as T;
+    return payload as T;
+  } finally {
+    if (shouldShowLoader) endGlobalLoad();
+  }
 }

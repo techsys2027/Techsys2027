@@ -611,31 +611,59 @@ export function RegistrationsTab({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
-                    <button
-                      type="button"
-                      disabled={busyId === reg.id}
-                      onClick={() => openStatusModal(reg, 'verified')}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#10E86B]/35 bg-[#10E86B]/12 px-2.5 py-2 text-[11px] font-semibold text-[#10E86B] hover:bg-[#10E86B]/22"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Verify
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyId === reg.id}
-                      onClick={() => handleStatus(reg, 'pending')}
-                      className="rounded-lg border border-white/12 bg-white/[0.04] p-2 text-[#C9A44C] hover:bg-white/10"
-                    >
-                      <Clock className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyId === reg.id}
-                      onClick={() => openStatusModal(reg, 'rejected')}
-                      className="rounded-lg border border-white/12 bg-white/[0.04] p-2 text-[#e57373] hover:bg-white/10"
-                    >
-                      <XCircle className="h-3.5 w-3.5" />
-                    </button>
+                    {reg.status === 'pending' ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busyId === reg.id}
+                          onClick={() => openStatusModal(reg, 'verified')}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#10E86B]/35 bg-[#10E86B]/12 px-2.5 py-2 text-[11px] font-semibold text-[#10E86B] hover:bg-[#10E86B]/22"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Verify
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === reg.id}
+                          onClick={() => handleStatus(reg, 'pending')}
+                          className="rounded-lg border border-white/12 bg-white/[0.04] p-2 text-[#C9A44C] hover:bg-white/10"
+                        >
+                          <Clock className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === reg.id}
+                          onClick={() => openStatusModal(reg, 'rejected')}
+                          className="rounded-lg border border-white/12 bg-white/[0.04] p-2 text-[#e57373] hover:bg-white/10"
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    ) : (
+                      <span
+                        className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border px-3 py-2 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.14em] opacity-85"
+                        style={
+                          reg.status === 'verified'
+                            ? {
+                                borderColor: 'rgba(16, 232, 107, 0.35)',
+                                backgroundColor: 'rgba(16, 232, 107, 0.1)',
+                                color: '#10E86B',
+                              }
+                            : {
+                                borderColor: 'rgba(229, 115, 115, 0.35)',
+                                backgroundColor: 'rgba(229, 115, 115, 0.1)',
+                                color: '#e57373',
+                              }
+                        }
+                      >
+                        {reg.status === 'verified' ? (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        ) : (
+                          <XCircle className="h-3.5 w-3.5" />
+                        )}
+                        {reg.status === 'verified' ? 'Verified' : 'Rejected'}
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(reg)}
@@ -733,21 +761,49 @@ export function RegistrationsTab({
               </div>
             )}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => openStatusModal(proofPreview, 'rejected')}
-                className="rounded-xl border border-[#e57373]/40 bg-[#e57373]/12 px-4 py-2 text-xs font-semibold text-[#e57373]"
-              >
-                Reject
-              </button>
-              <button
-                type="button"
-                onClick={() => openStatusModal(proofPreview, 'verified')}
-                className="rounded-xl px-5 py-2 text-xs font-bold text-black"
-                style={{ background: 'linear-gradient(120deg, #10E86B, #C9A44C)' }}
-              >
-                Verify Payment
-              </button>
+              {proofPreview.status === 'pending' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => openStatusModal(proofPreview, 'rejected')}
+                    className="rounded-xl border border-[#e57373]/40 bg-[#e57373]/12 px-4 py-2 text-xs font-semibold text-[#e57373]"
+                  >
+                    Reject
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openStatusModal(proofPreview, 'verified')}
+                    className="rounded-xl px-5 py-2 text-xs font-bold text-black"
+                    style={{ background: 'linear-gradient(120deg, #10E86B, #C9A44C)' }}
+                  >
+                    Verify Payment
+                  </button>
+                </>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em]"
+                  style={
+                    proofPreview.status === 'verified'
+                      ? {
+                          borderColor: 'rgba(16, 232, 107, 0.35)',
+                          backgroundColor: 'rgba(16, 232, 107, 0.1)',
+                          color: '#10E86B',
+                        }
+                      : {
+                          borderColor: 'rgba(229, 115, 115, 0.35)',
+                          backgroundColor: 'rgba(229, 115, 115, 0.1)',
+                          color: '#e57373',
+                        }
+                  }
+                >
+                  {proofPreview.status === 'verified' ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5" />
+                  )}
+                  Already {proofPreview.status === 'verified' ? 'Verified' : 'Rejected'}
+                </span>
+              )}
             </div>
           </div>
         </div>

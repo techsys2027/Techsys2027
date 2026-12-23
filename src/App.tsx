@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { ToastProvider } from './components/Toast';
 import { CustomCursor } from './components/CustomCursor';
+import { GlobalLoader } from './components/GlobalLoader';
 import { HomePage } from './pages/HomePage';
 
 // Code-split admin & role portals so public homepage loads dramatically faster
@@ -72,6 +73,7 @@ export default function App() {
     <ToastProvider>
       <AuthProvider>
         <BrowserRouter>
+          <GlobalLoader />
           <CursorGate />
           <PoweredByBadge />
           <Suspense fallback={<RouteSpinner />}>
