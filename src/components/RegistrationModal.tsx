@@ -679,6 +679,27 @@ export function RegistrationModal({
                       <p className="mt-1">
                         Your registration has been submitted successfully. Once our admin team verifies your details and payment, you will receive a confirmation email within <strong>24 hours</strong>. If you do not find it in your <strong>Inbox</strong>, please kindly check your <strong>Spam folder</strong>.
                       </p>
+                      <p className="mt-2">
+                        If you still do not receive a response within <strong>24 hours</strong>, please contact our coordinators:
+                        {(config.contact.coordinators || []).length > 0 ? (
+                          <span className="mt-1 block space-x-2 font-mono-tech text-[11px] text-white sm:text-xs">
+                            {config.contact.coordinators.map((c, i) => (
+                              <span key={`${c.name}-${i}`} className="inline-flex items-center gap-1">
+                                {i > 0 && <span className="text-[#C9A44C]">•</span>}
+                                <span>{c.name}:</span>
+                                <a
+                                  href={`tel:${c.phone}`}
+                                  className="font-semibold text-[#10E86B] underline decoration-[#10E86B]/40 underline-offset-2 hover:text-[#4ade80]"
+                                >
+                                  {c.phone}
+                                </a>
+                              </span>
+                            ))}
+                          </span>
+                        ) : (
+                          <span> <strong>{config.contact.email}</strong></span>
+                        )}
+                      </p>
                     </div>
                   </div>
 
@@ -773,13 +794,6 @@ export function RegistrationModal({
                     >
                       <Copy className="h-3.5 w-3.5 text-[#10E86B]" />
                       Copy Pass ID
-                    </button>
-                    <button
-                      type="button"
-                      onClick={resetAll}
-                      className="rounded-xl border border-[#10E86B]/35 bg-[#10E86B]/12 px-5 py-2.5 text-xs font-semibold text-[#10E86B] hover:bg-[#10E86B]/22"
-                    >
-                      Register Another College
                     </button>
                     <button
                       type="button"

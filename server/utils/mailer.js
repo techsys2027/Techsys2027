@@ -669,8 +669,8 @@ export async function sendRegistrationStatusEmail({
     buildEventTeamsText(registration),
     '',
     `Event Date: ${eventDate}`,
-    `${brandTitle} | ${collegeHost}`,
-    `${departmentName}`,
+    `${collegeHost}`,
+    `${brandTitle} | ${departmentName}`,
     `For queries, reply to this email (${primaryAdminEmail}).`,
   ]
     .filter((line) => line !== undefined)
@@ -740,9 +740,9 @@ export async function sendRegistrationStatusEmail({
       ${buildEventTeamsHtml(registration)}
 
       <div style="margin-top:22px;padding-top:14px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;line-height:1.6;">
-        <strong style="color:#111827;">${escapeHtml(brandTitle)}</strong> &bull; ${escapeHtml(collegeHost)}<br/>
-        ${escapeHtml(departmentName)}<br/>
         Event Date: ${escapeHtml(eventDate)}<br/>
+        <strong style="color:#111827;white-space:nowrap;">${escapeHtml(collegeHost)}</strong><br/>
+        ${escapeHtml(brandTitle)} &bull; ${escapeHtml(departmentName)}<br/>
         For any queries, please reply to this email (${escapeHtml(primaryAdminEmail)}).
       </div>`,
   });

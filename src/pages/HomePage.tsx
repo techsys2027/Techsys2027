@@ -670,13 +670,13 @@ export function HomePage() {
                           alt={`${ev.title} background`}
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-cover opacity-28 transition-all duration-700 group-hover:scale-105 group-hover:opacity-44"
+                          className="h-full w-full object-cover opacity-55 transition-all duration-700 group-hover:scale-105 group-hover:opacity-70"
                         />
                         <div
                           className="absolute inset-0"
                           style={{
                             background:
-                              'linear-gradient(180deg, rgba(2,5,3,0.72) 0%, rgba(2,5,3,0.62) 42%, rgba(2,5,3,0.92) 100%)',
+                              'linear-gradient(180deg, rgba(2,5,3,0.36) 0%, rgba(2,5,3,0.48) 40%, rgba(2,5,3,0.88) 100%)',
                           }}
                         />
                         <div
@@ -714,7 +714,10 @@ export function HomePage() {
                       >
                         {ev.title}
                       </h3>
-                      <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-[#c6d2cb]">
+                      <p
+                        className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-[#e2ebe6]"
+                        style={{ textShadow: '0 2px 10px rgba(0,0,0,0.95)' }}
+                      >
                         {ev.description}
                       </p>
 
