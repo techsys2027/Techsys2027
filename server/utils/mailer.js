@@ -1,5 +1,38 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import nodemailer from 'nodemailer';
 import { config } from '../config.js';
+
+let cachedEmailLogos = null;
+
+function loadEmailLogos() {
+  if (cachedEmailLogos) return cachedEmailLogos;
+  const resolveAsset = (filename) => {
+    const candidates = [
+      path.join(config.rootDir, 'public', 'img', filename),
+      path.join(config.distDir, 'img', filename),
+    ];
+    for (const filePath of candidates) {
+      try {
+        if (fs.existsSync(filePath)) {
+          return fs.readFileSync(filePath);
+        }
+      } catch {
+        // ignore read errors and fall back to next candidate
+      }
+    }
+    return null;
+  };
+  const collegeBuf = resolveAsset('email-college-logo.png');
+  const deptBuf = resolveAsset('email-dept-logo.png');
+  cachedEmailLogos = {
+    collegeBuf,
+    deptBuf,
+    collegeBase64: collegeBuf ? collegeBuf.toString('base64') : null,
+    deptBase64: deptBuf ? deptBuf.toString('base64') : null,
+  };
+  return cachedEmailLogos;
+}
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -127,23 +160,24 @@ function buildEventTeamsHtml(registration) {
 function getPublicSiteUrl() {
   const explicit = String(process.env.PUBLIC_SITE_URL || '').trim().replace(/\/+$/, '');
   if (explicit) return explicit;
-  const rawOrigins = String(config.corsOrigin || '')
-    .split(',')
-    .map((o) => o.trim().replace(/\/+$/, ''))
-    .filter(Boolean);
-  const httpsOrigin = rawOrigins.find((o) => o.startsWith('https://'));
-  return httpsOrigin || 'https://techsys2027.pages.dev';
+  return 'https://techsys2027.onrender.com';
+}
+
+function getBrandLogoUrls() {
+  const siteUrl = getPublicSiteUrl();
+  return {
+    collegeLogoUrl: `${siteUrl}/img/email-college-logo.png`,
+    deptLogoUrl: `${siteUrl}/img/email-dept-logo.png`,
+  };
 }
 
 function buildBrandHeaderHtml({ brandTitle, collegeHost, departmentName }) {
-  const siteUrl = getPublicSiteUrl();
-  const collegeLogo = `${siteUrl}/img/email-college-logo.png`;
-  const deptLogo = `${siteUrl}/img/email-dept-logo.png`;
+  const { collegeLogoUrl, deptLogoUrl } = getBrandLogoUrls();
   return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-bottom:1px solid #e5e7eb;margin-bottom:18px;padding-bottom:14px;">
       <tr>
         <td width="82" valign="middle" style="padding-bottom:14px;">
-          <img src="${escapeHtml(collegeLogo)}" alt="Rajapalayam Rajus' College Logo" width="76" style="display:block;width:76px;height:auto;max-height:60px;object-fit:contain;" />
+          <img src="${escapeHtml(collegeLogoUrl)}" alt="Rajapalayam Rajus' College Logo" width="76" style="display:block;width:76px;height:auto;max-height:60px;object-fit:contain;" />
         </td>
         <td align="center" valign="middle" style="padding:0 10px 14px;">
           <div style="font-size:18px;font-weight:800;letter-spacing:1px;color:#0f7a3d;line-height:1.2;">
@@ -157,7 +191,7 @@ function buildBrandHeaderHtml({ brandTitle, collegeHost, departmentName }) {
           </div>
         </td>
         <td width="72" align="right" valign="middle" style="padding-bottom:14px;">
-          <img src="${escapeHtml(deptLogo)}" alt="TECHSYS CS Family Department Logo" width="60" height="60" style="display:block;width:60px;height:60px;object-fit:contain;" />
+          <img src="${escapeHtml(deptLogoUrl)}" alt="TECHSYS CS Family Department Logo" width="60" height="60" style="display:block;width:60px;height:60px;object-fit:contain;" />
         </td>
       </tr>
     </table>`;
@@ -330,8 +364,30 @@ async function deliverEmail({
 }) {
   // 1. Google Apps Script Web App (Port 443, NO OTP / NO 2FA, sends directly from your Gmail)
   if (config.googleScriptMail.url) {
+    const logos = loadEmailLogos();
+    const { collegeLogoUrl, deptLogoUrl } = getBrandLogoUrls();
+    const inlineImages = [];
+    if (logos.collegeBase64 && html.includes(collegeLogoUrl)) {
+      inlineImages.push({
+        cid: 'collegeLogo',
+        filename: 'college-logo.png',
+        contentType: 'image/png',
+        base64: logos.collegeBase64,
+        replaceUrl: collegeLogoUrl,
+      });
+    }
+    if (logos.deptBase64 && html.includes(deptLogoUrl)) {
+      inlineImages.push({
+        cid: 'deptLogo',
+        filename: 'dept-logo.png',
+        contentType: 'image/png',
+        base64: logos.deptBase64,
+        replaceUrl: deptLogoUrl,
+      });
+    }
+
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20000);
+    const timer = setTimeout(() => controller.abort(), 25000);
     try {
       const res = await fetch(config.googleScriptMail.url, {
         method: 'POST',
@@ -345,6 +401,7 @@ async function deliverEmail({
           subject,
           text,
           html,
+          inlineImages,
         }),
         signal: controller.signal,
       });
@@ -422,13 +479,35 @@ async function deliverEmail({
     throw new Error('Mail provider not configured');
   }
 
+  const logos = loadEmailLogos();
+  const { collegeLogoUrl, deptLogoUrl } = getBrandLogoUrls();
+  const attachments = [];
+  let finalHtml = html;
+  if (logos.collegeBuf && finalHtml.includes(collegeLogoUrl)) {
+    finalHtml = finalHtml.replaceAll(collegeLogoUrl, 'cid:collegeLogo');
+    attachments.push({
+      filename: 'college-logo.png',
+      content: logos.collegeBuf,
+      cid: 'collegeLogo',
+    });
+  }
+  if (logos.deptBuf && finalHtml.includes(deptLogoUrl)) {
+    finalHtml = finalHtml.replaceAll(deptLogoUrl, 'cid:deptLogo');
+    attachments.push({
+      filename: 'dept-logo.png',
+      content: logos.deptBuf,
+      cid: 'deptLogo',
+    });
+  }
+
   const info = await transporter.sendMail({
     from: { name: fromName, address: fromEmail },
     to: toList.join(', '),
     replyTo,
     subject,
     text,
-    html,
+    html: finalHtml,
+    ...(attachments.length > 0 ? { attachments } : {}),
   });
   return { provider: 'smtp', messageId: info.messageId };
 }
