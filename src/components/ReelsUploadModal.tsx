@@ -260,9 +260,6 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
                   <Film className="h-4.5 w-4.5" />
                 </span>
                 <div>
-                  <div className="font-mono-tech text-[9px] font-semibold uppercase tracking-[0.2em] text-[#C9A44C]">
-                    Google Drive Submission
-                  </div>
                   <h2 className="font-doomsday text-base font-black tracking-[0.08em] text-white sm:text-lg">
                     UPLOAD REEL
                   </h2>
@@ -400,7 +397,7 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
                         <span className="underline decoration-[#C9A44C] underline-offset-2">
                           ONLY MP4 format (.mp4)
                         </span>
-                        . Other formats (MOV, MKV, WebM, AVI) are not accepted.
+                        .
                       </span>
                     </div>
                     <label

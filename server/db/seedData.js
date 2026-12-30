@@ -111,6 +111,7 @@ export const DEFAULT_SITE_CONFIG = {
     instructions: [
       'Select your events and fill in your participant & college details right here on the website.',
       'Scan the official QR code to pay the registration fee, then upload your payment screenshot.',
+      'Reels must be submitted on or before 19th January 2027, 11:59 PM.',
       'Idea Ignite soft copies must be mailed on or before 18.01.2027 to techsys2027@gmail.com.',
       'Report at Seminar Hall between 9:30 AM and 10:00 AM with your College ID card and Bonafide Certificate.',
     ],

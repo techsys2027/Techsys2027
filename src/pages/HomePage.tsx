@@ -944,12 +944,17 @@ export function HomePage() {
 
               <div className="space-y-4">
                 {filteredSchedule.map((item) => {
-                  const accent =
-                    item.session_type === 'event'
-                      ? 'var(--neon-blue)'
-                      : item.session_type === 'ceremony'
-                      ? 'var(--electric-pink)'
-                      : 'var(--purple-accent)';
+                  const isReelsSchedule =
+                    item.event_slug === 'fantasy-story' ||
+                    String(item.title || '').toLowerCase().includes('reel') ||
+                    String(item.title || '').toLowerCase().includes('fantasy story');
+                  const accent = isReelsSchedule
+                    ? '#10E86B'
+                    : item.session_type === 'event'
+                    ? 'var(--neon-blue)'
+                    : item.session_type === 'ceremony'
+                    ? 'var(--electric-pink)'
+                    : 'var(--purple-accent)';
                   const clickable = Boolean(item.event_slug);
                   return (
                     <div
@@ -961,42 +966,86 @@ export function HomePage() {
                       }`}
                     >
                       {/* Time column */}
-                      <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#10E86B] sm:w-[190px] sm:justify-end sm:text-right">
+                      <div
+                        className={`flex items-center gap-2 font-mono-tech text-xs font-semibold sm:w-[190px] sm:justify-end sm:text-right ${
+                          isReelsSchedule ? 'text-[#7dffad]' : 'text-[#10E86B]'
+                        }`}
+                      >
                         <Clock className="h-3.5 w-3.5 sm:hidden" />
                         <span>{item.time_label}</span>
                       </div>
 
                       {/* Node dot */}
                       <div
-                        className="absolute left-[11px] top-1.5 h-4 w-4 rounded-full border-2 border-[#000000] sm:left-[203px] sm:top-1/2 sm:-translate-y-1/2"
+                        className={`absolute left-[11px] top-1.5 h-4 w-4 rounded-full border-2 border-[#000000] sm:left-[203px] sm:top-1/2 sm:-translate-y-1/2 ${
+                          isReelsSchedule ? 'animate-pulse ring-4 ring-[#10E86B]/25' : ''
+                        }`}
                         style={{
                           background: accent,
-                          boxShadow: `0 0 14px ${accent}`,
+                          boxShadow: isReelsSchedule
+                            ? '0 0 22px #10E86B, 0 0 10px #C9A44C'
+                            : `0 0 14px ${accent}`,
                         }}
                       />
 
                       {/* Session card */}
                       <div
-                        className={`glass-panel flex min-w-0 flex-1 flex-col items-start gap-2 rounded-2xl border border-white/10 px-4 py-3.5 transition-all duration-300 sm:ml-6 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-4 ${
-                          clickable
-                            ? 'group-hover:border-[#10E86B]/45 group-hover:bg-white/[0.06]'
-                            : ''
+                        className={`glass-panel relative flex min-w-0 flex-1 flex-col items-start gap-2 overflow-hidden rounded-2xl border px-4 py-3.5 transition-all duration-300 sm:ml-6 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-4 ${
+                          isReelsSchedule
+                            ? 'border-[#10E86B]/65 ring-1 ring-[#10E86B]/25'
+                            : clickable
+                            ? 'border-white/10 group-hover:border-[#10E86B]/45 group-hover:bg-white/[0.06]'
+                            : 'border-white/10'
                         }`}
+                        style={
+                          isReelsSchedule
+                            ? {
+                                background:
+                                  'linear-gradient(115deg, rgba(16,232,107,0.16) 0%, rgba(4,12,8,0.92) 48%, rgba(201,164,76,0.11) 100%)',
+                                boxShadow:
+                                  '0 0 32px -12px rgba(16,232,107,0.65), inset 0 1px 0 rgba(140,255,185,0.28)',
+                              }
+                            : undefined
+                        }
                       >
+                        {isReelsSchedule && (
+                          <div
+                            className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                            style={{
+                              background:
+                                'linear-gradient(90deg, transparent, #10E86B, #C9A44C, #10E86B, transparent)',
+                            }}
+                          />
+                        )}
                         <div>
                           <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="font-syne text-base font-bold text-white sm:text-lg">
+                            {isReelsSchedule && (
+                              <Film className="h-4 w-4 shrink-0 text-[#10E86B]" />
+                            )}
+                            <span
+                              className={`font-syne text-base font-bold sm:text-lg ${
+                                isReelsSchedule ? 'text-[#e8fff0]' : 'text-white'
+                              }`}
+                            >
                               {item.title}
                             </span>
-                            <span
-                              className="rounded-full px-2.5 py-0.5 font-mono-tech text-[9px] font-semibold uppercase tracking-[0.18em]"
-                              style={{
-                                backgroundColor: `color-mix(in srgb, ${accent} 16%, transparent)`,
-                                color: accent,
-                              }}
-                            >
-                              {item.session_type}
-                            </span>
+                            {isReelsSchedule ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10E86B]/60 bg-[#10E86B]/20 px-2.5 py-0.5 font-mono-tech text-[9px] font-bold uppercase tracking-[0.18em] text-[#b4ffd0] shadow-[0_0_16px_-4px_rgba(16,232,107,0.75)]">
+                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#10E86B]" />
+                                <Globe className="h-2.5 w-2.5" />
+                                Online Event
+                              </span>
+                            ) : (
+                              <span
+                                className="rounded-full px-2.5 py-0.5 font-mono-tech text-[9px] font-semibold uppercase tracking-[0.18em]"
+                                style={{
+                                  backgroundColor: `color-mix(in srgb, ${accent} 16%, transparent)`,
+                                  color: accent,
+                                }}
+                              >
+                                {item.session_type}
+                              </span>
+                            )}
                           </div>
                         </div>
 
