@@ -13,12 +13,15 @@ import {
   Clock,
   Copy,
   Eye,
+  Film,
+  Globe,
   Mail,
   MapPin,
   Phone,
   ShieldCheck,
   Sparkles,
   Ticket,
+  Upload,
   Users,
   Utensils,
 } from 'lucide-react';
@@ -40,6 +43,7 @@ import { AuraFrame3D } from '../components/AuraFrame3D';
 import { MagneticButton } from '../components/MagneticButton';
 import { Navbar } from '../components/Navbar';
 import { ParticleField } from '../components/ParticleField';
+import { ReelsUploadModal } from '../components/ReelsUploadModal';
 import { RegistrationModal } from '../components/RegistrationModal';
 import { TiltCard3D } from '../components/TiltCard3D';
 import { useToast } from '../components/Toast';
@@ -63,6 +67,7 @@ export function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [registerOpen, setRegisterOpen] = useState(false);
+  const [reelsOpen, setReelsOpen] = useState(false);
   const [preselectedEvent, setPreselectedEvent] = useState<string | undefined>(undefined);
   const [scheduleFilter, setScheduleFilter] = useState<'all' | 'event' | 'ceremony' | 'break'>('all');
   // Start the full-length intro animation immediately without waiting for network round-trip
@@ -479,6 +484,51 @@ export function HomePage() {
                 </span>
               </MagneticButton>
             </motion.div>
+
+            {/* Glowing Upload Reel CTA (Online Event - Fantasy Story) */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.66 }}
+              className="mt-6 mb-10 flex justify-center sm:mt-7 sm:mb-12"
+            >
+              <button
+                type="button"
+                onClick={() => setReelsOpen(true)}
+                data-cursor="UPLOAD"
+                className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-[#10E86B]/65 bg-[#04120a]/85 px-6 py-3 backdrop-blur-md transition duration-300 hover:scale-[1.03] hover:border-[#10E86B] hover:bg-[#062011]/95 sm:px-7 sm:py-3.5"
+                style={{
+                  boxShadow:
+                    '0 0 28px -4px rgba(16, 232, 107, 0.65), 0 0 56px -14px rgba(16, 232, 107, 0.45), inset 0 1px 0 rgba(140, 255, 185, 0.35)',
+                }}
+              >
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -inset-1 rounded-full opacity-40 blur-md transition-opacity duration-300 group-hover:opacity-75"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, transparent, rgba(16,232,107,0.55), rgba(201,164,76,0.35), transparent)',
+                  }}
+                />
+                <span
+                  className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[#10E86B]/70 bg-[#10E86B]/20 text-[#10E86B] transition group-hover:bg-[#10E86B] group-hover:text-black"
+                  style={{
+                    boxShadow: '0 0 18px rgba(16, 232, 107, 0.85)',
+                  }}
+                >
+                  <Film className="h-4 w-4 animate-pulse" />
+                </span>
+                <span className="relative z-10 flex flex-col items-start text-left leading-tight">
+                  <span className="font-mono-tech text-[9px] font-semibold uppercase tracking-[0.22em] text-[#7dffad]">
+                    Online Event • Fantasy Story
+                  </span>
+                  <span className="font-display text-xs font-bold uppercase tracking-[0.16em] text-white sm:text-sm">
+                    Upload Reel (MP4)
+                  </span>
+                </span>
+                <Upload className="relative z-10 ml-1 h-4 w-4 text-[#10E86B] transition-transform duration-300 group-hover:-translate-y-0.5" />
+              </button>
+            </motion.div>
           </div>
 
           {/* Animated Scroll Indicator */}
@@ -605,7 +655,7 @@ export function HomePage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════
-            EVENTS SHOWCASE (ALL 7 EVENTS)
+            EVENTS SHOWCASE (ALL 8 COMPETITIVE EVENTS + VALEDICTORY)
         ═══════════════════════════════════════════════════ */}
         <section id="events" className="reveal-section relative py-24 sm:py-32">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -631,6 +681,10 @@ export function HomePage() {
               {events.map((ev, index) => {
                 const Icon = getEventIcon(ev.icon_key);
                 const eventLogo = getEventLogoUrl(ev.slug, ev.title);
+                const isOnlineReels =
+                  ev.slug === 'fantasy-story' ||
+                  String(ev.category || '').toLowerCase().includes('online');
+                const accent = '#10E86B';
                 const isLastOdd = events.length % 3 === 1 && index === events.length - 1;
                 return (
                   <TiltCard3D
@@ -638,29 +692,51 @@ export function HomePage() {
                     key={ev.id}
                     id={`event-${ev.slug}`}
                     maxTilt={7}
-                    glareColor={`${ev.accent_color}26`}
+                    glareColor="rgba(16,232,107,0.20)"
                     onClick={() => setSelectedEvent(ev)}
                     cursorLabel="VIEW"
-                    className={`event-card-item group glass-panel relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/10 p-6 hover:border-white/25 sm:p-7 ${
-                      isLastOdd ? 'md:col-span-2 lg:col-span-3' : ''
-                    }`}
+                    className={`event-card-item group glass-panel relative flex flex-col justify-between overflow-hidden rounded-3xl border p-6 hover:border-[#10E86B]/45 sm:p-7 ${
+                      isOnlineReels
+                        ? 'border-[#10E86B]/55 ring-1 ring-[#10E86B]/25'
+                        : 'border-white/10'
+                    } ${isLastOdd ? 'md:col-span-2 lg:col-span-3' : ''}`}
                     style={{
-                      boxShadow: `0 24px 60px -28px ${ev.accent_color}55, inset 0 1px 0 rgba(255,255,255,0.09)`,
+                      boxShadow: isOnlineReels
+                        ? '0 26px 70px -22px rgba(16,232,107,0.52), 0 0 32px -14px rgba(11,138,66,0.55), inset 0 1px 0 rgba(140,255,185,0.28)'
+                        : '0 24px 60px -28px rgba(16,232,107,0.34), inset 0 1px 0 rgba(255,255,255,0.09)',
                     }}
                   >
                     {/* Top dynamic neon line */}
                     <div
-                      className="absolute inset-x-0 top-0 h-[2px] opacity-65 transition-opacity group-hover:opacity-100"
+                      className="absolute inset-x-0 top-0 h-[2px] opacity-75 transition-opacity group-hover:opacity-100"
                       style={{
-                        background: `linear-gradient(90deg, transparent, ${ev.accent_color}, transparent)`,
+                        background: isOnlineReels
+                          ? 'linear-gradient(90deg, transparent, #10E86B, #C9A44C, #10E86B, transparent)'
+                          : `linear-gradient(90deg, transparent, ${accent}, transparent)`,
                       }}
                     />
 
                     {/* Subtle corner glow */}
                     <div
-                      className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full blur-[65px] opacity-0 transition-opacity duration-500 group-hover:opacity-35"
-                      style={{ background: ev.accent_color }}
+                      className={`pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full blur-[65px] transition-opacity duration-500 ${
+                        isOnlineReels ? 'opacity-30 group-hover:opacity-50' : 'opacity-0 group-hover:opacity-35'
+                      }`}
+                      style={{ background: accent }}
                     />
+
+                    {/* Unique atmospheric backdrop for Online Reels Event (fallback only if no logo) */}
+                    {isOnlineReels && !ev.banner_url && !eventLogo && (
+                      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+                        <div
+                          className="absolute inset-0 opacity-90"
+                          style={{
+                            background:
+                              'radial-gradient(circle at 82% 18%, rgba(16,232,107,0.22), transparent 52%), radial-gradient(circle at 18% 85%, rgba(11,138,66,0.22), transparent 55%)',
+                          }}
+                        />
+                        <Icon className="absolute -bottom-6 -right-6 h-44 w-44 text-[#10E86B]/[0.09] transition-transform duration-700 group-hover:scale-110 group-hover:-rotate-6" />
+                      </div>
+                    )}
 
                     {/* Full-section dimmed official event logo / admin banner */}
                     {(ev.banner_url || eventLogo) && (
@@ -690,17 +766,26 @@ export function HomePage() {
                     )}
 
                     <div className="relative z-10">
-                      <div className="flex items-start justify-between gap-4">
-                        <span
-                          className="inline-flex items-center gap-2 rounded-full border bg-black/55 px-3 py-1 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.2em] backdrop-blur-sm"
-                          style={{
-                            borderColor: `${ev.accent_color}55`,
-                            color: ev.accent_color,
-                          }}
-                        >
-                          {!eventLogo && <Icon className="h-3.5 w-3.5" />}
-                          {ev.category}
-                        </span>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className="inline-flex items-center gap-2 rounded-full border bg-black/55 px-3 py-1 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.2em] backdrop-blur-sm"
+                            style={{
+                              borderColor: `${accent}55`,
+                              color: accent,
+                            }}
+                          >
+                            {!eventLogo && <Icon className="h-3.5 w-3.5" />}
+                            {isOnlineReels ? 'Reels Making' : ev.category}
+                          </span>
+                          {isOnlineReels && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10E86B]/65 bg-[#10E86B]/18 px-2.5 py-1 font-mono-tech text-[9px] font-bold uppercase tracking-[0.18em] text-[#b4ffd0] shadow-[0_0_18px_-4px_rgba(16,232,107,0.75)]">
+                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#10E86B]" />
+                              <Globe className="h-3 w-3" />
+                              Online Event
+                            </span>
+                          )}
+                        </div>
                         <span className="font-mono-tech text-[11px] font-semibold text-white/45">
                           0{index + 1}
                         </span>
@@ -709,7 +794,9 @@ export function HomePage() {
                       <h3
                         className="font-doomsday mt-24 text-2xl font-black tracking-[0.09em] text-[#eef4f0] sm:mt-28 sm:text-3xl"
                         style={{
-                          textShadow: '0 4px 18px rgba(0,0,0,0.98), 0 0 24px rgba(16,232,107,0.18)',
+                          textShadow: isOnlineReels
+                            ? '0 4px 18px rgba(0,0,0,0.98), 0 0 26px rgba(16,232,107,0.34)'
+                            : '0 4px 18px rgba(0,0,0,0.98), 0 0 24px rgba(16,232,107,0.18)',
                         }}
                       >
                         {ev.title}
@@ -721,20 +808,30 @@ export function HomePage() {
                         {ev.description}
                       </p>
 
-                      {ev.topics && ev.topics.length > 0 && (
+                      {((ev.topics && ev.topics.length > 0) || isOnlineReels) && (
                         <div className="mt-4 flex flex-wrap gap-1.5">
-                          <span
-                            className="rounded-full border px-2.5 py-0.5 font-mono-tech text-[10px] uppercase tracking-[0.14em]"
-                            style={{
-                              borderColor: `${ev.accent_color}45`,
-                              color: ev.accent_color,
-                              backgroundColor: `${ev.accent_color}12`,
-                            }}
-                          >
-                            {ev.topics.length} Topics
-                          </span>
+                          {ev.topics && ev.topics.length > 0 && (
+                            <span
+                              className="rounded-full border px-2.5 py-0.5 font-mono-tech text-[10px] uppercase tracking-[0.14em]"
+                              style={{
+                                borderColor: `${accent}45`,
+                                color: accent,
+                                backgroundColor: `${accent}12`,
+                              }}
+                            >
+                              {ev.topics.length === 1
+                                ? `Theme: ${ev.topics[0]}`
+                                : `${ev.topics.length} Topics`}
+                            </span>
+                          )}
                           {ev.submission_deadline && (
-                            <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-white/75">
+                            <span
+                              className={`rounded-full border px-2.5 py-0.5 font-mono-tech text-[10px] uppercase tracking-[0.14em] ${
+                                isOnlineReels
+                                  ? 'border-[#10E86B]/45 bg-[#10E86B]/12 text-[#b4ffd0]'
+                                  : 'border-white/12 bg-white/[0.04] text-white/75'
+                              }`}
+                            >
                               Submit by {ev.submission_deadline}
                             </span>
                           )}
@@ -745,28 +842,43 @@ export function HomePage() {
                     <div className="relative z-10 mt-6 space-y-3 border-t border-white/[0.08] pt-5">
                       <div className="grid grid-cols-2 gap-2.5 text-xs text-[#b7c0d4]">
                         <div className="flex items-center gap-1.5 truncate">
-                          <Users className="h-3.5 w-3.5 shrink-0" style={{ color: ev.accent_color }} />
+                          <Users className="h-3.5 w-3.5 shrink-0" style={{ color: accent }} />
                           <span className="truncate">{ev.participants}</span>
                         </div>
                         <div className="flex items-center gap-1.5 truncate">
-                          <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: ev.accent_color }} />
+                          <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: accent }} />
                           <span className="truncate">{ev.venue}</span>
                         </div>
                         <div className="col-span-2 flex items-center gap-1.5">
-                          <CalendarClock className="h-3.5 w-3.5 shrink-0" style={{ color: ev.accent_color }} />
+                          <CalendarClock className="h-3.5 w-3.5 shrink-0" style={{ color: accent }} />
                           <span>
                             {ev.timing} • {ev.duration}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2">
-                        <span
-                          className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.18em] transition group-hover:translate-x-0.5"
-                          style={{ color: ev.accent_color }}
-                        >
-                          Rules & Details
-                        </span>
+                      <div className="flex items-center justify-between gap-2 pt-2">
+                        {isOnlineReels ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setReelsOpen(true);
+                            }}
+                            data-cursor="UPLOAD"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#10E86B]/60 bg-[#10E86B]/18 px-3.5 py-2 font-mono-tech text-[10px] font-bold uppercase tracking-[0.16em] text-[#e6ffef] shadow-[0_0_20px_-6px_rgba(16,232,107,0.8)] transition hover:bg-[#10E86B]/30"
+                          >
+                            <Upload className="h-3.5 w-3.5 text-[#10E86B]" />
+                            Upload Reel
+                          </button>
+                        ) : (
+                          <span
+                            className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.18em] transition group-hover:translate-x-0.5"
+                            style={{ color: accent }}
+                          >
+                            Rules & Details
+                          </span>
+                        )}
                         <span
                           className="flex h-8 w-8 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white transition group-hover:border-white/35 group-hover:bg-white/10"
                         >
@@ -1182,6 +1294,12 @@ export function HomePage() {
           setPreselectedEvent(eventTitle);
           setRegisterOpen(true);
         }}
+        onUploadReel={() => setReelsOpen(true)}
+      />
+
+      <ReelsUploadModal
+        open={reelsOpen}
+        onClose={() => setReelsOpen(false)}
       />
 
       <RegistrationModal

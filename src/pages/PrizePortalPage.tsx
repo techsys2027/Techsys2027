@@ -12,8 +12,10 @@ const COMPETITIVE_EVENTS = [
   { slug: 'word-rush', title: 'WORD RUSH' },
   { slug: 'idea-ignite', title: 'IDEA IGNITE' },
   { slug: 'e-sports', title: 'E-SPORTS' },
+  { slug: 'eco-face', title: 'ECO FACE' },
   { slug: 'promptopia', title: 'PROMPTOPIA' },
   { slug: 'talent-spot-light', title: 'TALENT SPOT LIGHT' },
+  { slug: 'fantasy-story', title: 'FANTASY STORY' },
 ];
 
 export function PrizePortalPage() {
@@ -102,8 +104,8 @@ export function PrizePortalPage() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        {/* Live 6-event Prize Status Board */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Live 8-event Prize Status Board */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {COMPETITIVE_EVENTS.map((ev) => {
             const eventSheets = scoreSheets.filter((s) => s.event_slug === ev.slug);
             const distributed = eventSheets.some((s) => s.prize_status === 'distributed');

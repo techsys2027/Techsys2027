@@ -8,6 +8,9 @@ const EVENT_LOGO_BY_SLUG: Record<string, string> = {
   promptopia: '/img/prompt.png',
   'e-sports': '/img/ff.png',
   'talent-spot-light': '/img/likeit.png',
+  'eco-face': '/img/face.png',
+  'fantasy-story': '/img/reels.png',
+  valedictory: '/img/cup.png',
 };
 
 const EVENT_LOGO_BY_TITLE: Record<string, string> = {
@@ -18,6 +21,11 @@ const EVENT_LOGO_BY_TITLE: Record<string, string> = {
   'e-sports': '/img/ff.png',
   esports: '/img/ff.png',
   'talent spot light': '/img/likeit.png',
+  'eco face': '/img/face.png',
+  'face painting': '/img/face.png',
+  'fantasy story': '/img/reels.png',
+  'reels making': '/img/reels.png',
+  valedictory: '/img/cup.png',
 };
 
 export function getEventLogoUrl(slug?: string | null, title?: string | null): string | null {

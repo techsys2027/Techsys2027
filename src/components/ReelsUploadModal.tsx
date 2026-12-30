@@ -4,11 +4,9 @@ import { AlertTriangle, CheckCircle2, Film, Upload, Video, X } from 'lucide-reac
 import { useToast } from './Toast';
 
 export const REELS_DRIVE_FOLDER_ID = '1bygtOL7JxVQpy0qiv7AZugLalHdlEcfk';
-export const REELS_DRIVE_FOLDER_URL =
-  'https://drive.google.com/drive/folders/1bygtOL7JxVQpy0qiv7AZugLalHdlEcfk';
 
-const MAX_VIDEO_SIZE_MB = 35;
-const MAX_VIDEO_SIZE_BYTES = MAX_VIDEO_SIZE_MB * 1024 * 1024;
+const MAX_VIDEO_SIZE_LABEL = '1.5 GB';
+const MAX_VIDEO_SIZE_BYTES = 1.5 * 1024 * 1024 * 1024;
 
 const LOT_SUGGESTIONS = [
   'Vision',
@@ -45,7 +43,10 @@ function buildFolderName(lotName: string, collegeName: string, studentName: stri
   return `${sanitizeFolderPart(lotName)}_${sanitizeFolderPart(collegeName)}_${sanitizeFolderPart(studentName)}`;
 }
 
-function formatSizeMb(bytes: number): string {
+function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024 * 1024) {
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
@@ -73,6 +74,7 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
 
   const [lotName, setLotName] = useState('');
   const [collegeName, setCollegeName] = useState('');
+  const [departmentName, setDepartmentName] = useState('');
   const [className, setClassName] = useState('');
   const [studentName, setStudentName] = useState('');
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -100,6 +102,7 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
   const resetForm = () => {
     setLotName('');
     setCollegeName('');
+    setDepartmentName('');
     setClassName('');
     setStudentName('');
     setVideoFile(null);
@@ -117,14 +120,16 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
     const file = e.target.files?.[0];
     if (!file) return;
     setError('');
-    if (!file.type.startsWith('video/')) {
-      setError('Please select a valid video file (MP4, MOV, WebM, etc.).');
+    const isMp4 =
+      file.type === 'video/mp4' || file.name.trim().toLowerCase().endsWith('.mp4');
+    if (!isMp4) {
+      setError('Only MP4 (.mp4) video format is accepted. Please convert your reel to MP4 and try again.');
       e.target.value = '';
       return;
     }
     if (file.size > MAX_VIDEO_SIZE_BYTES) {
       setError(
-        `Video size is ${formatSizeMb(file.size)}. Please upload a video under ${MAX_VIDEO_SIZE_MB} MB.`
+        `Video size is ${formatFileSize(file.size)}. Please upload a video under ${MAX_VIDEO_SIZE_LABEL}.`
       );
       e.target.value = '';
       return;
@@ -143,10 +148,13 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
     setError('');
 
     if (lotName.trim().length < 2) {
-      return setError('Please enter or select your Lot Name.');
+      return setError('Please enter or select your Team Name.');
     }
     if (collegeName.trim().length < 2) {
       return setError('Please enter your College Name.');
+    }
+    if (departmentName.trim().length < 2) {
+      return setError('Please enter your Department Name.');
     }
     if (className.trim().length < 1) {
       return setError('Please enter your Class / Year.');
@@ -178,11 +186,13 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
           parentFolderId: REELS_DRIVE_FOLDER_ID,
           folderName,
           lotName: lotName.trim(),
+          teamName: lotName.trim(),
           collegeName: collegeName.trim(),
+          departmentName: departmentName.trim(),
           className: className.trim(),
           studentName: studentName.trim(),
           fileName: videoFile.name,
-          mimeType: videoFile.type || 'video/mp4',
+          mimeType: 'video/mp4',
           base64: base64Data,
         }),
       });
@@ -309,16 +319,16 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
               ) : (
                 <form id="reels-upload-form" onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label className={labelCls}>Lot Name *</label>
+                    <label className={labelCls}>Team Name *</label>
                     <input
-                      list="techsys-lot-suggestions"
+                      list="techsys-team-suggestions"
                       value={lotName}
                       onChange={(e) => setLotName(e.target.value)}
                       disabled={uploading}
                       placeholder="e.g. Jarvis"
                       className={inputCls}
                     />
-                    <datalist id="techsys-lot-suggestions">
+                    <datalist id="techsys-team-suggestions">
                       {LOT_SUGGESTIONS.map((name) => (
                         <option key={name} value={name} />
                       ))}
@@ -332,6 +342,17 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
                       onChange={(e) => setCollegeName(e.target.value)}
                       disabled={uploading}
                       placeholder="e.g. Rajapalayam Rajus' College"
+                      className={inputCls}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={labelCls}>Department Name *</label>
+                    <input
+                      value={departmentName}
+                      onChange={(e) => setDepartmentName(e.target.value)}
+                      disabled={uploading}
+                      placeholder="e.g. Department of Computer Science"
                       className={inputCls}
                     />
                   </div>
@@ -370,13 +391,23 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
 
                   <div>
                     <label className={labelCls}>
-                      Upload Video * (Max {MAX_VIDEO_SIZE_MB} MB)
+                      Upload Video * (ONLY MP4 • Max {MAX_VIDEO_SIZE_LABEL})
                     </label>
+                    <div className="mb-2.5 flex items-center gap-2 rounded-xl border border-[#C9A44C]/50 bg-[#C9A44C]/12 px-3 py-2 text-[11px] font-semibold text-[#f5dda0]">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-[#C9A44C]" />
+                      <span>
+                        <strong>IMPORTANT NOTE:</strong> Upload in{' '}
+                        <span className="underline decoration-[#C9A44C] underline-offset-2">
+                          ONLY MP4 format (.mp4)
+                        </span>
+                        . Other formats (MOV, MKV, WebM, AVI) are not accepted.
+                      </span>
+                    </div>
                     <label
                       className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-6 text-center transition ${
                         videoFile
                           ? 'border-[#10E86B]/55 bg-[#10E86B]/10'
-                          : 'border-white/20 bg-white/[0.03] hover:border-[#C9A44C]/55 hover:bg-white/[0.05]'
+                          : 'border-white/20 bg-white/[0.03] hover:border-[#10E86B]/55 hover:bg-white/[0.05]'
                       } ${uploading ? 'pointer-events-none opacity-60' : ''}`}
                     >
                       {videoFile ? (
@@ -386,23 +417,23 @@ export function ReelsUploadModal({ open, onClose }: ReelsUploadModalProps) {
                             {videoFile.name}
                           </span>
                           <span className="font-mono-tech text-[10px] text-[#10E86B]">
-                            {formatSizeMb(videoFile.size)} • Click to change video
+                            {formatFileSize(videoFile.size)} • MP4 • Click to change video
                           </span>
                         </>
                       ) : (
                         <>
-                          <Upload className="h-7 w-7 text-[#C9A44C]" />
+                          <Upload className="h-7 w-7 text-[#10E86B]" />
                           <span className="text-xs font-semibold text-white">
-                            Click to choose your reel video
+                            Click to choose your MP4 reel video
                           </span>
                           <span className="text-[11px] text-[#98a69e]">
-                            MP4, MOV, WebM (under {MAX_VIDEO_SIZE_MB} MB)
+                            ONLY MP4 (.mp4) format • Under {MAX_VIDEO_SIZE_LABEL}
                           </span>
                         </>
                       )}
                       <input
                         type="file"
-                        accept="video/*"
+                        accept="video/mp4,.mp4"
                         disabled={uploading}
                         onChange={handleFileChange}
                         className="hidden"

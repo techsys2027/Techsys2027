@@ -96,20 +96,29 @@ function parseFeeAmount(feeStr: string): number {
 }
 
 // Parallel morning events that clash with each other (X).
-// Promptopia & Talent Spot Light are compatible (✓) with every event.
+// Eco Face (11:00 AM–12:30 PM) clashes with the morning group AND Promptopia (12:00–1:00 PM).
+// Fantasy Story (Online) & Talent Spot Light (2:00–4:00 PM) are compatible (✓) with every event.
 const PARALLEL_MORNING_GROUP = new Set([
   'mystery awaits',
   'word rush',
   'idea ignite',
   'e-sports',
   'esports',
+  'eco face',
 ]);
 
 function eventsClash(titleA: string, titleB: string): boolean {
   const a = String(titleA || '').trim().toLowerCase();
   const b = String(titleB || '').trim().toLowerCase();
   if (!a || !b || a === b) return false;
-  return PARALLEL_MORNING_GROUP.has(a) && PARALLEL_MORNING_GROUP.has(b);
+  if (PARALLEL_MORNING_GROUP.has(a) && PARALLEL_MORNING_GROUP.has(b)) return true;
+  if (
+    (a === 'eco face' && b === 'promptopia') ||
+    (a === 'promptopia' && b === 'eco face')
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function makeParticipant(): ParticipantEntry {
@@ -438,7 +447,7 @@ export function RegistrationModal({
       // Check timing clash matrix before allowing assignment
       const clashEvent = findMemberClash(eventTitle, memberId, prev);
       if (clashEvent) {
-        const msg = `Timing clash! ${memberName} is already in ${clashEvent}. Same participant cannot join ${clashEvent} & ${eventTitle} (choose Promptopia or Talent Spot Light instead).`;
+        const msg = `Timing clash! ${memberName} is already in ${clashEvent}. Same participant cannot join ${clashEvent} & ${eventTitle} (choose Talent Spot Light or Fantasy Story (Online) instead).`;
         setError(msg);
         push(msg, 'error');
         return prev;
@@ -1231,8 +1240,12 @@ export function RegistrationModal({
                           <div>
                             <strong>Timing Clash Rule:</strong> The same participant cannot join two of{' '}
                             <strong>Mystery Awaits</strong>, <strong>Word Rush</strong>,{' '}
-                            <strong>Idea Ignite</strong>, or <strong>E-Sports</strong> (all run parallel in the morning).{' '}
-                            <strong>Promptopia</strong> &amp; <strong>Talent Spot Light</strong> can be combined with any event.
+                            <strong>Idea Ignite</strong>, <strong>E-Sports</strong>, or{' '}
+                            <strong>Eco Face</strong> (morning slot).{' '}
+                            <strong>Eco Face</strong> (11:00 AM–12:30 PM) also overlaps{' '}
+                            <strong>Promptopia</strong> (12:00–1:00 PM).{' '}
+                            <strong>Fantasy Story (Online)</strong> &amp;{' '}
+                            <strong>Talent Spot Light</strong> can be combined with any event.
                           </div>
                         </div>
                       </div>

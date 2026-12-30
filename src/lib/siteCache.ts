@@ -54,7 +54,7 @@ export const INITIAL_SITE_SNAPSHOT: PublicSiteResponse = {
         'Select your events and fill in your participant & college details right here on the website.',
         'Scan the official QR code to pay the registration fee, then upload your payment screenshot.',
         'Idea Ignite soft copies must be mailed on or before 18.01.2027 to techsys2027@gmail.com.',
-        'Report at AAA Hall between 9:30 AM and 10:00 AM with your College ID card and Bonafide Certificate.',
+        'Report at Seminar Hall between 9:30 AM and 10:00 AM with your College ID card and Bonafide Certificate.',
       ],
       generalInstructions: [
         'Registration: 9:30 AM – 10:00 AM.',

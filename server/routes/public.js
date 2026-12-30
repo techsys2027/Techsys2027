@@ -179,25 +179,37 @@ router.post('/register', registerLimiter, async (req, res, next) => {
     const data = parsed.data;
 
     // Server-side event timing clash enforcement matching the official matrix
+    // Parallel morning (10:45 AM – 12:30 PM): Mystery Awaits, Word Rush, Idea Ignite, E-Sports, Eco Face
+    // Eco Face (11:00 AM – 12:30 PM) also overlaps Promptopia (12:00 PM – 1:00 PM).
+    // Fantasy Story (Online) & Talent Spot Light (2:00–4:00 PM) do not clash with any event.
     const parallelMorning = new Set([
       'mystery awaits',
       'word rush',
       'idea ignite',
       'e-sports',
       'esports',
+      'eco face',
     ]);
-    const assignedMorningByMember = new Map();
+    const assignedEventsByMember = new Map();
     for (const team of data.event_teams) {
       const key = String(team.event_title || '').trim().toLowerCase();
-      if (!parallelMorning.has(key)) continue;
       for (const m of team.members) {
-        const prevEvent = assignedMorningByMember.get(m.id);
-        if (prevEvent && prevEvent.toLowerCase() !== key) {
-          return res.status(400).json({
-            error: `Timing clash: ${m.name} cannot be assigned to both ${prevEvent} and ${team.event_title}.`,
-          });
+        const prevList = assignedEventsByMember.get(m.id) || [];
+        for (const prev of prevList) {
+          const prevKey = prev.toLowerCase();
+          if (prevKey === key) continue;
+          const morningClash = parallelMorning.has(prevKey) && parallelMorning.has(key);
+          const ecoPromptClash =
+            (prevKey === 'eco face' && key === 'promptopia') ||
+            (prevKey === 'promptopia' && key === 'eco face');
+          if (morningClash || ecoPromptClash) {
+            return res.status(400).json({
+              error: `Timing clash: ${m.name} cannot be assigned to both ${prev} and ${team.event_title}.`,
+            });
+          }
         }
-        assignedMorningByMember.set(m.id, team.event_title);
+        prevList.push(team.event_title);
+        assignedEventsByMember.set(m.id, prevList);
       }
     }
 
