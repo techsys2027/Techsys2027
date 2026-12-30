@@ -16,6 +16,12 @@ import {
 import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
 import { DEFAULT_EVENTS, DEFAULT_SCHEDULE, DEFAULT_SITE_CONFIG } from './seedData.js';
+import {
+  LOT_HOLD_TTL_MS,
+  LOT_NAMES,
+  getCanonicalLotName,
+  normalizeLotKey,
+} from '../utils/lots.js';
 
 function nowSql() {
   return new Date().toISOString().slice(0, 19).replace('T', ' ');
@@ -666,14 +672,181 @@ export async function createFirebaseRepo() {
       return data;
     },
 
+    // ── LOT NAMES (real-time hold in _meta/lot_locks + permanent claim in registrations) ──
+    async getLotStatuses(sessionId = '') {
+      const sid = String(sessionId || '').trim();
+      const now = Date.now();
+      const [regSnap, lockSnap] = await Promise.all([
+        getDocs(collection(fs, 'registrations')),
+        getDoc(doc(fs, '_meta', 'lot_locks')),
+      ]);
+
+      const takenSet = new Set();
+      regSnap.forEach((d) => {
+        const r = d.data();
+        const lk = normalizeLotKey(r.lot_name || r.pass_code);
+        if (lk && getCanonicalLotName(lk)) takenSet.add(lk);
+      });
+
+      const rawLocks = lockSnap.exists() ? lockSnap.data()?.locks || {} : {};
+      const lots = [];
+      for (const name of LOT_NAMES) {
+        const key = normalizeLotKey(name);
+        // Hide permanently submitted lot names completely from all other users
+        if (takenSet.has(key)) continue;
+        const lock = rawLocks[key];
+        const active = lock && Number(lock.expires_at || 0) > now;
+        let status = 'available';
+        if (active) {
+          status = lock.session_id === sid && sid ? 'selected_by_me' : 'unavailable';
+        }
+        lots.push({ name, status });
+      }
+      return lots;
+    },
+
+    async holdLot(lotName, sessionId) {
+      const canonical = getCanonicalLotName(lotName);
+      if (!canonical) {
+        const err = new Error('Invalid lot name selected.');
+        err.status = 400;
+        throw err;
+      }
+      const sid = String(sessionId || '').trim();
+      if (!sid) {
+        const err = new Error('Session ID is required to select a lot.');
+        err.status = 400;
+        throw err;
+      }
+      const targetKey = normalizeLotKey(canonical);
+      const now = Date.now();
+
+      // Check submitted registrations first (permanent claim)
+      const regSnap = await getDocs(collection(fs, 'registrations'));
+      const takenSet = new Set();
+      regSnap.forEach((d) => {
+        const r = d.data();
+        const lk = normalizeLotKey(r.lot_name || r.pass_code);
+        if (lk && getCanonicalLotName(lk)) takenSet.add(lk);
+      });
+      if (takenSet.has(targetKey)) {
+        const err = new Error(`"${canonical}" has already been registered by another team. Please choose another lot.`);
+        err.status = 409;
+        throw err;
+      }
+
+      const locksRef = doc(fs, '_meta', 'lot_locks');
+      await runTransaction(fs, async (tx) => {
+        const snap = await tx.get(locksRef);
+        const existing = snap.exists() ? { ...(snap.data()?.locks || {}) } : {};
+
+        // Purge expired holds
+        for (const [k, v] of Object.entries(existing)) {
+          if (!v || Number(v.expires_at || 0) <= now) {
+            delete existing[k];
+          }
+        }
+
+        const targetLock = existing[targetKey];
+        if (targetLock && targetLock.session_id !== sid) {
+          const err = new Error(`"${canonical}" is currently unavailable (being selected by another user).`);
+          err.status = 409;
+          throw err;
+        }
+
+        // Release any other lot previously held by this same session
+        for (const [k, v] of Object.entries(existing)) {
+          if (v && v.session_id === sid && k !== targetKey) {
+            delete existing[k];
+          }
+        }
+
+        existing[targetKey] = {
+          lot_name: canonical,
+          session_id: sid,
+          expires_at: now + LOT_HOLD_TTL_MS,
+          updated_at: now,
+        };
+
+        tx.set(locksRef, { locks: existing });
+      });
+
+      return this.getLotStatuses(sid);
+    },
+
+    async releaseLot(sessionId, lotName = '') {
+      const sid = String(sessionId || '').trim();
+      if (!sid) return;
+      const onlyKey = lotName ? normalizeLotKey(lotName) : '';
+      const locksRef = doc(fs, '_meta', 'lot_locks');
+      await runTransaction(fs, async (tx) => {
+        const snap = await tx.get(locksRef);
+        if (!snap.exists()) return;
+        const existing = { ...(snap.data()?.locks || {}) };
+        let changed = false;
+        const now = Date.now();
+        for (const [k, v] of Object.entries(existing)) {
+          if (!v || Number(v.expires_at || 0) <= now) {
+            delete existing[k];
+            changed = true;
+            continue;
+          }
+          if (v.session_id === sid && (!onlyKey || k === onlyKey)) {
+            delete existing[k];
+            changed = true;
+          }
+        }
+        if (changed) {
+          tx.set(locksRef, { locks: existing });
+        }
+      });
+    },
+
     // ── REGISTRATIONS (with base64 payment proof text) ──
     async createRegistration(data) {
+      const canonicalLot = data.lot_name ? getCanonicalLotName(data.lot_name) : null;
+      const sid = String(data.lot_session_id || '').trim();
+      const targetKey = canonicalLot ? normalizeLotKey(canonicalLot) : '';
+
+      if (canonicalLot) {
+        const regSnap = await getDocs(collection(fs, 'registrations'));
+        let alreadyTaken = false;
+        regSnap.forEach((d) => {
+          const r = d.data();
+          const lk = normalizeLotKey(r.lot_name || r.pass_code);
+          if (lk === targetKey) alreadyTaken = true;
+        });
+        if (alreadyTaken) {
+          const err = new Error(`"${canonicalLot}" has already been registered by another team. Please choose another lot.`);
+          err.status = 409;
+          throw err;
+        }
+
+        // Verify lock isn't held by someone else
+        const locksRef = doc(fs, '_meta', 'lot_locks');
+        const now = Date.now();
+        await runTransaction(fs, async (tx) => {
+          const snap = await tx.get(locksRef);
+          const existing = snap.exists() ? { ...(snap.data()?.locks || {}) } : {};
+          const lock = existing[targetKey];
+          if (lock && Number(lock.expires_at || 0) > now && lock.session_id !== sid) {
+            const err = new Error(`"${canonicalLot}" is currently being used by another user. Please choose another lot.`);
+            err.status = 409;
+            throw err;
+          }
+          // Claim briefly as permanent lock-out until registration write completes
+          delete existing[targetKey];
+          tx.set(locksRef, { locks: existing });
+        });
+      }
+
       const id = await nextId('registrations');
-      const pass_code = `TS27-${String(id).padStart(4, '0')}`;
+      const pass_code = canonicalLot || `TS27-${String(id).padStart(4, '0')}`;
       const now = nowSql();
       const record = {
         id,
         pass_code,
+        lot_name: canonicalLot || '',
         full_name: data.full_name || data.staff_name || '',
         college: data.college,
         department: data.department,

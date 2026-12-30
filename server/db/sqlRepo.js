@@ -17,6 +17,15 @@ function safeJsonParse(val, fallback) {
   }
 }
 
+import {
+  LOT_HOLD_TTL_MS,
+  LOT_NAMES,
+  getCanonicalLotName,
+  normalizeLotKey,
+} from '../utils/lots.js';
+
+const memoryLotLocks = new Map();
+
 export function createSqlRepo(db) {
   return {
     dialect: db.dialect,
@@ -414,9 +423,72 @@ export function createSqlRepo(db) {
       return asset;
     },
 
+    async getLotStatuses(sessionId = '') {
+      const sid = String(sessionId || '').trim();
+      const now = Date.now();
+      const rows = await db.all('SELECT pass_code FROM registrations');
+      const takenSet = new Set();
+      for (const r of rows) {
+        const lk = normalizeLotKey(r.pass_code);
+        if (lk && getCanonicalLotName(lk)) takenSet.add(lk);
+      }
+      const lots = [];
+      for (const name of LOT_NAMES) {
+        const key = normalizeLotKey(name);
+        if (takenSet.has(key)) continue;
+        const lock = memoryLotLocks.get(key);
+        const active = lock && lock.expires_at > now;
+        let status = 'available';
+        if (active) status = lock.session_id === sid && sid ? 'selected_by_me' : 'unavailable';
+        lots.push({ name, status });
+      }
+      return lots;
+    },
+
+    async holdLot(lotName, sessionId) {
+      const canonical = getCanonicalLotName(lotName);
+      if (!canonical) {
+        const err = new Error('Invalid lot name selected.');
+        err.status = 400;
+        throw err;
+      }
+      const sid = String(sessionId || '').trim();
+      const now = Date.now();
+      const key = normalizeLotKey(canonical);
+      const rows = await db.all('SELECT pass_code FROM registrations');
+      for (const r of rows) {
+        if (normalizeLotKey(r.pass_code) === key) {
+          const err = new Error(`"${canonical}" has already been registered by another team.`);
+          err.status = 409;
+          throw err;
+        }
+      }
+      const existing = memoryLotLocks.get(key);
+      if (existing && existing.expires_at > now && existing.session_id !== sid) {
+        const err = new Error(`"${canonical}" is currently unavailable.`);
+        err.status = 409;
+        throw err;
+      }
+      for (const [k, v] of memoryLotLocks.entries()) {
+        if (v.session_id === sid && k !== key) memoryLotLocks.delete(k);
+      }
+      memoryLotLocks.set(key, { lot_name: canonical, session_id: sid, expires_at: now + LOT_HOLD_TTL_MS });
+      return this.getLotStatuses(sid);
+    },
+
+    async releaseLot(sessionId, lotName = '') {
+      const sid = String(sessionId || '').trim();
+      const onlyKey = lotName ? normalizeLotKey(lotName) : '';
+      for (const [k, v] of memoryLotLocks.entries()) {
+        if (v.session_id === sid && (!onlyKey || k === onlyKey)) memoryLotLocks.delete(k);
+      }
+    },
+
     async createRegistration(data) {
+      const canonicalLot = data.lot_name ? getCanonicalLotName(data.lot_name) : null;
       const now = nowSql();
-      const tempCode = `TS27-TMP-${Date.now()}`;
+      const tempCode = canonicalLot || `TS27-TMP-${Date.now()}`;
+      if (canonicalLot) memoryLotLocks.delete(normalizeLotKey(canonicalLot));
       const res = await db.run(
         `INSERT INTO registrations (
           pass_code, full_name, college, department, year_of_study, email, phone,
@@ -441,7 +513,7 @@ export function createSqlRepo(db) {
         ]
       );
       const id = Number(res.insertId);
-      const pass_code = `TS27-${String(id).padStart(4, '0')}`;
+      const pass_code = canonicalLot || `TS27-${String(id).padStart(4, '0')}`;
       await db.run('UPDATE registrations SET pass_code = ? WHERE id = ?', [pass_code, id]);
       return {
         id,

@@ -24,7 +24,7 @@ import type {
   SiteConfig,
   StaffFoodChoice,
 } from '../types';
-import { apiRequest } from '../lib/api';
+import { apiRequest, resolveApiUrl } from '../lib/api';
 import { compressImageToBase64, formatBase64SizeKb } from '../lib/imageToBase64';
 import { getEventLogoUrl } from '../lib/logos';
 import { useToast } from './Toast';
@@ -64,9 +64,19 @@ interface ConfirmationPass {
 const STEPS = [
   { id: 1, label: 'Details' },
   { id: 2, label: 'Events' },
-  { id: 3, label: 'Food & Count' },
-  { id: 4, label: 'Payment' },
+  { id: 3, label: 'Lot Name' },
+  { id: 4, label: 'Food & Count' },
+  { id: 5, label: 'Payment' },
 ] as const;
+
+interface LotItem {
+  name: string;
+  status: 'available' | 'selected_by_me' | 'unavailable';
+}
+
+function makeLotSessionId(): string {
+  return `lot-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function parseTeamLimit(participantsLabel: string): number {
   const m = String(participantsLabel || '').match(/\d+/);
@@ -129,7 +139,7 @@ export function RegistrationModal({
     [config.registration.fee]
   );
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [error, setError] = useState('');
   const scrollBodyRef = React.useRef<HTMLDivElement>(null);
 
@@ -160,7 +170,18 @@ export function RegistrationModal({
   const [eventSelections, setEventSelections] = useState<Record<string, string[]>>({});
   const [unassignedWarning, setUnassignedWarning] = useState<ParticipantEntry[] | null>(null);
 
-  // Step 4: Payment
+  // Step 3: Real-time Lot Name selection (temporary hold while filling, hidden once submitted)
+  const [lotSessionId, setLotSessionId] = useState<string>(() => makeLotSessionId());
+  const [lots, setLots] = useState<LotItem[]>([]);
+  const [lotsLoading, setLotsLoading] = useState(false);
+  const [lotsError, setLotsError] = useState('');
+  const [lotBusyName, setLotBusyName] = useState<string | null>(null);
+  const [selectedLot, setSelectedLot] = useState('');
+  const selectedLotRef = React.useRef('');
+  const lotSessionRef = React.useRef(lotSessionId);
+  const confirmedRef = React.useRef(false);
+
+  // Step 5: Payment
   const [transactionId, setTransactionId] = useState('');
   const [proofBase64, setProofBase64] = useState('');
   const [compressing, setCompressing] = useState(false);
@@ -168,10 +189,137 @@ export function RegistrationModal({
   const [confirmation, setConfirmation] = useState<ConfirmationPass | null>(null);
 
   useEffect(() => {
+    selectedLotRef.current = selectedLot;
+  }, [selectedLot]);
+
+  useEffect(() => {
+    lotSessionRef.current = lotSessionId;
+  }, [lotSessionId]);
+
+  useEffect(() => {
+    confirmedRef.current = Boolean(confirmation);
+  }, [confirmation]);
+
+  const fetchLots = React.useCallback(async (showSpinner = false) => {
+    if (showSpinner) setLotsLoading(true);
+    try {
+      const res = await apiRequest<{ lots: LotItem[] }>(
+        `/api/public/lots?session_id=${encodeURIComponent(lotSessionRef.current)}`,
+        { showLoader: false }
+      );
+      setLots(res.lots || []);
+      setLotsError('');
+      if (selectedLotRef.current) {
+        const stillMine = (res.lots || []).find(
+          (l) => l.name.toLowerCase() === selectedLotRef.current.toLowerCase()
+        );
+        if (!stillMine || stillMine.status === 'unavailable') {
+          setSelectedLot('');
+        }
+      }
+    } catch (err: any) {
+      if (lots.length === 0 || showSpinner) {
+        setLotsError(
+          err?.message || 'Unable to load lot names right now. Please click Refresh.'
+        );
+      }
+    } finally {
+      if (showSpinner) setLotsLoading(false);
+    }
+  }, [lots.length]);
+
+  const releaseCurrentLot = React.useCallback(() => {
+    const lot = selectedLotRef.current;
+    const sid = lotSessionRef.current;
+    if (!lot || !sid || confirmedRef.current) return;
+    fetch(resolveApiUrl('/api/public/lots/release'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ session_id: sid, lot_name: lot }),
+      keepalive: true,
+    }).catch(() => {});
+  }, []);
+
+  const handleSelectLot = async (lot: LotItem) => {
+    if (lot.status === 'unavailable' || lotBusyName) return;
+    setError('');
+    setLotBusyName(lot.name);
+    try {
+      if (selectedLot && selectedLot.toLowerCase() === lot.name.toLowerCase()) {
+        await apiRequest('/api/public/lots/release', {
+          method: 'POST',
+          showLoader: false,
+          body: JSON.stringify({ session_id: lotSessionId, lot_name: lot.name }),
+        });
+        setSelectedLot('');
+        await fetchLots(false);
+        return;
+      }
+      const res = await apiRequest<{ lots: LotItem[] }>('/api/public/lots/hold', {
+        method: 'POST',
+        showLoader: false,
+        body: JSON.stringify({ lot_name: lot.name, session_id: lotSessionId }),
+      });
+      setLots(res.lots || []);
+      setSelectedLot(lot.name);
+      push(`Lot "${lot.name}" reserved for you!`, 'success');
+    } catch (err: any) {
+      showError(err?.message || `"${lot.name}" is unavailable. Please choose another lot.`);
+      await fetchLots(false);
+    } finally {
+      setLotBusyName(null);
+    }
+  };
+
+  // Poll live lot status every 4s while on Step 3
+  useEffect(() => {
+    if (!open || confirmation || step !== 3) return;
+    fetchLots(lots.length === 0);
+    const id = window.setInterval(() => {
+      fetchLots(false);
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [open, confirmation, step, fetchLots]);
+
+  // Keep user's held lot alive while filling remaining steps (renew every 60s)
+  useEffect(() => {
+    if (!open || confirmation || !selectedLot) return;
+    const id = window.setInterval(() => {
+      apiRequest('/api/public/lots/hold', {
+        method: 'POST',
+        showLoader: false,
+        body: JSON.stringify({ lot_name: selectedLot, session_id: lotSessionId }),
+      }).catch(() => {});
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [open, confirmation, selectedLot, lotSessionId]);
+
+  // Release temporary lot hold on browser tab close
+  useEffect(() => {
+    const onUnload = () => {
+      releaseCurrentLot();
+    };
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      window.removeEventListener('beforeunload', onUnload);
+      releaseCurrentLot();
+    };
+  }, [releaseCurrentLot]);
+
+  const handleCloseModal = React.useCallback(() => {
+    if (!confirmedRef.current && selectedLotRef.current) {
+      releaseCurrentLot();
+      setSelectedLot('');
+    }
+    onClose();
+  }, [onClose, releaseCurrentLot]);
+
+  useEffect(() => {
     if (!open) return;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') handleCloseModal();
     };
     window.addEventListener('keydown', onKey);
     if (preselectedEventTitle) {
@@ -185,7 +333,7 @@ export function RegistrationModal({
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKey);
     };
-  }, [open, preselectedEventTitle, onClose]);
+  }, [open, preselectedEventTitle, handleCloseModal]);
 
   const validParticipants = useMemo(
     () => participants.filter((p) => p.name.trim() && p.class_name.trim()),
@@ -401,6 +549,13 @@ export function RegistrationModal({
     setStep(3);
   };
 
+  const validateLotStep = (): string | null => {
+    if (!selectedLot) {
+      return 'Please select an available Lot Name to continue.';
+    }
+    return null;
+  };
+
   const handleNext = () => {
     setError('');
     if (step === 1) {
@@ -417,15 +572,19 @@ export function RegistrationModal({
       }
       setStep(3);
     } else if (step === 3) {
-      const err = validateStep3();
+      const err = validateLotStep();
       if (err) return showError(err);
       setStep(4);
+    } else if (step === 4) {
+      const err = validateStep3();
+      if (err) return showError(err);
+      setStep(5);
     }
   };
 
   const handleBack = () => {
     setError('');
-    if (step > 1) setStep((s) => (s - 1) as 1 | 2 | 3 | 4);
+    if (step > 1) setStep((s) => (s - 1) as 1 | 2 | 3 | 4 | 5);
   };
 
   const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -461,9 +620,14 @@ export function RegistrationModal({
       setStep(2);
       return showError(err2);
     }
+    const errLot = validateLotStep();
+    if (errLot) {
+      setStep(3);
+      return showError(errLot);
+    }
     const err3 = validateStep3();
     if (err3) {
-      setStep(3);
+      setStep(4);
       return showError(err3);
     }
     if (transactionId.trim().length < 4) {
@@ -514,14 +678,22 @@ export function RegistrationModal({
               food: p.food,
             })),
             event_teams: eventTeams,
+            lot_name: selectedLot,
+            lot_session_id: lotSessionId,
             transaction_id: transactionId.trim(),
             payment_proof_base64: proofBase64,
           }),
         }
       );
+      confirmedRef.current = true;
       setConfirmation(res.registration);
       push('Registration submitted successfully!', 'success');
     } catch (err: any) {
+      if (err?.status === 409) {
+        setSelectedLot('');
+        setStep(3);
+        fetchLots(true);
+      }
       showError(err?.message || 'Failed to submit registration. Please try again.');
     } finally {
       setSubmitting(false);
@@ -529,6 +701,10 @@ export function RegistrationModal({
   };
 
   const resetAll = () => {
+    if (!confirmedRef.current && selectedLotRef.current) {
+      releaseCurrentLot();
+    }
+    confirmedRef.current = false;
     setStep(1);
     setCollege('');
     setDepartment('');
@@ -540,6 +716,9 @@ export function RegistrationModal({
     setParticipants([makeParticipant()]);
     setEventSelections({});
     setUnassignedWarning(null);
+    setSelectedLot('');
+    setLotSessionId(makeLotSessionId());
+    setLots([]);
     setTransactionId('');
     setProofBase64('');
     setError('');
@@ -567,7 +746,7 @@ export function RegistrationModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-[220] flex items-center justify-center bg-black/85 p-2.5 backdrop-blur-md sm:p-5"
-          onClick={onClose}
+          onClick={handleCloseModal}
         >
           <motion.div
             initial={{ opacity: 0, y: 24, scale: 0.96 }}
@@ -595,7 +774,7 @@ export function RegistrationModal({
                 </div>
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleCloseModal}
                   aria-label="Close registration modal"
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/12 bg-white/[0.04] text-white/75 transition hover:border-white/30 hover:text-white"
                 >
@@ -603,9 +782,9 @@ export function RegistrationModal({
                 </button>
               </div>
 
-              {/* 4-Step Progress Indicator */}
+              {/* 5-Step Progress Indicator */}
               {!confirmation && (
-                <div className="mt-4 grid grid-cols-4 gap-2">
+                <div className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2">
                   {STEPS.map((s) => {
                     const active = step === s.id;
                     const done = step > s.id;
@@ -1198,13 +1377,112 @@ export function RegistrationModal({
                   )}
 
                   {/* ══════════════════════════════════════════════
-                      STEP 3: TOTAL COUNT & FOOD SELECTION (VEG/NON-VEG)
+                      STEP 3: REAL-TIME LOT NAME SELECTION (PASS ID)
                   ══════════════════════════════════════════════ */}
                   {step === 3 && (
+                    <div className="space-y-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h3 className="font-syne text-lg font-bold text-white">
+                            3. Choose Your Lot Name (Pass ID)
+                          </h3>
+                          <p className="text-xs text-[#9aa3b8]">
+                            Pick one available lot name for your team. This lot name will be your official Registration / Pass ID shown in your confirmation email. Once another user selects a name, it becomes <strong className="text-[#C9A44C]">Unavailable</strong>, and once submitted it is removed completely.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => fetchLots(true)}
+                          disabled={lotsLoading}
+                          className="shrink-0 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#dce5e0] transition hover:border-[#10E86B]/50 hover:text-white disabled:opacity-50"
+                        >
+                          {lotsLoading ? 'Refreshing...' : 'Refresh'}
+                        </button>
+                      </div>
+
+                      {selectedLot && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#10E86B]/45 bg-[#10E86B]/10 px-4 py-3 text-xs">
+                          <span className="text-[#d6e8dc]">
+                            Reserved for your team:{' '}
+                            <strong className="font-display text-sm tracking-wider text-[#10E86B]">
+                              {selectedLot}
+                            </strong>
+                          </span>
+                          <span className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#10E86B]">
+                            Selected ✓
+                          </span>
+                        </div>
+                      )}
+
+                      {lotsLoading && lots.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-black/45 py-12 text-xs text-[#9aa3b8]">
+                          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#10E86B]/20 border-t-[#10E86B]" />
+                          Loading available lot names...
+                        </div>
+                      ) : lots.length === 0 ? (
+                        <div className="rounded-2xl border border-red-500/35 bg-red-950/30 p-6 text-center text-sm text-red-200">
+                          {lotsError
+                            ? `${lotsError}`
+                            : 'All lot names have already been claimed. Please contact the event coordinators.'}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+                          {lots.map((lot) => {
+                            const isMine =
+                              lot.status === 'selected_by_me' ||
+                              selectedLot.toLowerCase() === lot.name.toLowerCase();
+                            const isUnavailable = lot.status === 'unavailable' && !isMine;
+                            const isBusy = lotBusyName === lot.name;
+                            return (
+                              <button
+                                key={lot.name}
+                                type="button"
+                                disabled={isUnavailable || Boolean(lotBusyName)}
+                                onClick={() => handleSelectLot(lot)}
+                                className={`group relative flex flex-col items-start justify-between gap-2 rounded-2xl border p-3.5 text-left transition ${
+                                  isMine
+                                    ? 'border-[#10E86B] bg-[#10E86B]/20 text-white shadow-[0_0_24px_-8px_rgba(16,232,107,0.65)]'
+                                    : isUnavailable
+                                    ? 'cursor-not-allowed border-[#C9A44C]/30 bg-[#C9A44C]/[0.06] text-[#98a69e] opacity-65'
+                                    : 'border-white/12 bg-black/55 text-[#e6eee9] hover:border-[#10E86B]/60 hover:bg-[#10E86B]/[0.08]'
+                                }`}
+                              >
+                                <span className="font-display text-sm font-bold tracking-wider">
+                                  {lot.name}
+                                </span>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 font-mono-tech text-[9px] font-semibold uppercase tracking-[0.14em] ${
+                                    isMine
+                                      ? 'bg-[#10E86B]/25 text-[#10E86B]'
+                                      : isUnavailable
+                                      ? 'bg-[#C9A44C]/20 text-[#C9A44C]'
+                                      : 'bg-white/[0.06] text-[#98a69e] group-hover:text-[#10E86B]'
+                                  }`}
+                                >
+                                  {isBusy
+                                    ? 'Checking...'
+                                    : isMine
+                                    ? 'Selected'
+                                    : isUnavailable
+                                    ? 'Unavailable'
+                                    : 'Available'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* ══════════════════════════════════════════════
+                      STEP 4: TOTAL COUNT & FOOD SELECTION (VEG/NON-VEG)
+                  ══════════════════════════════════════════════ */}
+                  {step === 4 && (
                     <div className="space-y-6">
                       <div>
                         <h3 className="font-syne text-lg font-bold text-white">
-                          3. Total Participants &amp; Food Preference
+                          4. Total Participants &amp; Food Preference
                         </h3>
                         <p className="text-xs text-[#9aa3b8]">
                           Review your total headcount and confirm Veg / Non-Veg selection for every participant and staff member. <strong className="text-[#10E86B]">Staff food is FREE (₹0).</strong>
@@ -1346,15 +1624,15 @@ export function RegistrationModal({
                   )}
 
                   {/* ══════════════════════════════════════════════
-                      STEP 4: AMOUNT CALCULATION, QR & SCREENSHOT
+                      STEP 5: AMOUNT CALCULATION, QR & SCREENSHOT
                   ══════════════════════════════════════════════ */}
-                  {step === 4 && (
+                  {step === 5 && (
                     <div className="grid gap-5 lg:grid-cols-12">
                       {/* Left: Itemized Fee Summary + Screenshot Upload */}
                       <div className="space-y-4 lg:col-span-7">
                         <div>
                           <h3 className="font-syne text-lg font-bold text-white">
-                            4. Payment &amp; Confirmation
+                            5. Payment &amp; Confirmation
                           </h3>
                           <p className="text-xs text-[#9aa3b8]">
                             Calculated automatically from your {totalParticipants} student participant{totalParticipants > 1 ? 's' : ''}. Staff food &amp; entry are FREE.
@@ -1397,6 +1675,10 @@ export function RegistrationModal({
                             </div>
                           </div>
                           <div className="mt-3 flex flex-wrap gap-2 border-t border-white/[0.07] pt-3 font-mono-tech text-[10px] text-[#98a69e]">
+                            <span className="text-[#10E86B] font-semibold">
+                              Lot / Pass ID: {selectedLot}
+                            </span>
+                            <span>•</span>
                             <span>Events: {selectedEventTitles.length}</span>
                             <span>•</span>
                             <span>Total Veg: {totalVeg}</span>
@@ -1546,7 +1828,7 @@ export function RegistrationModal({
                   <span className="font-mono-tech text-xs font-semibold text-[#10E86B]">
                     ₹{totalAmount} ({totalParticipants})
                   </span>
-                  {step < 4 ? (
+                  {step < 5 ? (
                     <button
                       type="button"
                       onClick={handleNext}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidLotName } from './lots.js';
 
 export function slugify(input) {
   return String(input || '')
@@ -145,6 +146,12 @@ export const registrationSubmissionSchema = z
       .array(eventTeamSchema)
       .min(1, 'Select at least one event and assign members')
       .max(12),
+    lot_name: z
+      .string()
+      .trim()
+      .min(1, 'Please select a Lot Name')
+      .refine((val) => isValidLotName(val), 'Please select a valid Lot Name'),
+    lot_session_id: z.string().trim().max(120).optional().default(''),
     transaction_id: z
       .string()
       .trim()

@@ -118,8 +118,50 @@ router.get('/schedule', async (_req, res, next) => {
   }
 });
 
-// POST /api/public/register — 4-step registration with clash matrix, exact team size check
-// (all events except Talent Spot Light / As You Like It), staff toggle, max 16 participants,
+// GET /api/public/lots — returns available and temporarily held lots (submitted lots are hidden)
+router.get('/lots', async (req, res, next) => {
+  try {
+    const sessionId = String(req.query.session_id || '').trim();
+    const repo = await getRepo();
+    const lots = await repo.getLotStatuses(sessionId);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ lots });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/public/lots/hold — atomically hold a lot name for the current user session
+router.post('/lots/hold', async (req, res, next) => {
+  try {
+    const lotName = String(req.body?.lot_name || '').trim();
+    const sessionId = String(req.body?.session_id || '').trim();
+    const repo = await getRepo();
+    const lots = await repo.holdLot(lotName, sessionId);
+    res.json({ ok: true, lots });
+  } catch (err) {
+    if (err?.status === 400 || err?.status === 409) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    next(err);
+  }
+});
+
+// POST /api/public/lots/release — release a temporary lot hold owned by the current session
+router.post('/lots/release', async (req, res, next) => {
+  try {
+    const lotName = String(req.body?.lot_name || '').trim();
+    const sessionId = String(req.body?.session_id || '').trim();
+    const repo = await getRepo();
+    await repo.releaseLot(sessionId, lotName);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/public/register — 5-step registration with clash matrix, exact team size check
+// (all events except Talent Spot Light / As You Like It), lot name selection, staff toggle, max 16 participants,
 // max 2 events per participant, server-side fee calculation, and base64 payment screenshot storage.
 router.post('/register', registerLimiter, async (req, res, next) => {
   try {
@@ -255,6 +297,8 @@ router.post('/register', registerLimiter, async (req, res, next) => {
       amount_label: `₹${totalAmount}`,
       transaction_id: data.transaction_id,
       payment_proof_base64: data.payment_proof_base64,
+      lot_name: data.lot_name,
+      lot_session_id: data.lot_session_id,
     });
 
     // Automatically notify configured admin email IDs (never fail registration if SMTP fails)
@@ -275,6 +319,7 @@ router.post('/register', registerLimiter, async (req, res, next) => {
       registration: {
         id: registration.id,
         pass_code: registration.pass_code,
+        lot_name: registration.lot_name || registration.pass_code,
         college: registration.college,
         department: registration.department,
         staff_attending: registration.staff_attending,
@@ -293,6 +338,9 @@ router.post('/register', registerLimiter, async (req, res, next) => {
       },
     });
   } catch (err) {
+    if (err?.status === 400 || err?.status === 409) {
+      return res.status(err.status).json({ error: err.message });
+    }
     next(err);
   }
 });
