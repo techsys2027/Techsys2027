@@ -161,7 +161,7 @@ router.post('/lots/release', async (req, res, next) => {
 });
 
 // POST /api/public/register — 5-step registration with clash matrix, exact team size check
-// (all events except Talent Spot Light / As You Like It), lot name selection, staff toggle, max 16 participants,
+// (all events except Talent Spot Light / As You Like It), lot name selection, staff toggle, max 19 participants,
 // max 2 events per participant, server-side fee calculation, and base64 payment screenshot storage.
 router.post('/register', registerLimiter, async (req, res, next) => {
   try {

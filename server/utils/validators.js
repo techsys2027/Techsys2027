@@ -141,7 +141,7 @@ export const registrationSubmissionSchema = z
     participants: z
       .array(participantEntrySchema)
       .min(1, 'Add at least one participant')
-      .max(16, 'Maximum 16 participants allowed per registration'),
+      .max(19, 'Maximum 19 participants allowed per registration'),
     event_teams: z
       .array(eventTeamSchema)
       .min(1, 'Select at least one event and assign members')

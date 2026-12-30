@@ -29,7 +29,7 @@ import { compressImageToBase64, formatBase64SizeKb } from '../lib/imageToBase64'
 import { getEventLogoUrl } from '../lib/logos';
 import { useToast } from './Toast';
 
-const MAX_PARTICIPANTS = 16;
+const MAX_PARTICIPANTS = 19;
 const MAX_EVENTS_PER_PARTICIPANT = 2;
 
 interface RegistrationModalProps {
