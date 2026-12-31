@@ -180,11 +180,11 @@ export function CinematicIntro({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: step >= 0 ? 1 : 0, y: 0 }}
             transition={{ duration: 0.65 }}
-            className="mb-4 inline-flex items-center gap-3 font-mono-tech text-[9px] font-semibold uppercase tracking-[0.26em] text-[#b9c6bf] sm:gap-4 sm:text-xs sm:tracking-[0.3em]"
+            className="mb-4 inline-flex max-w-full items-center justify-center gap-2.5 font-mono-tech text-[9px] font-semibold uppercase tracking-[0.16em] text-[#b9c6bf] sm:gap-4 sm:text-xs sm:tracking-[0.24em]"
           >
-            <span className="h-[1px] w-5 bg-[#10E86B]/75 sm:w-10" />
-            <span>DEPARTMENT OF UG &amp; PG PRESENTS</span>
-            <span className="h-[1px] w-5 bg-[#10E86B]/75 sm:w-10" />
+            <span className="hidden h-[1px] w-8 bg-[#10E86B]/75 sm:block sm:w-10" />
+            <span>DEPARTMENT OF COMPUTER SCIENCE ( UG &amp; PG ) PRESENTS</span>
+            <span className="hidden h-[1px] w-8 bg-[#10E86B]/75 sm:block sm:w-10" />
           </motion.div>
 
           <motion.h1

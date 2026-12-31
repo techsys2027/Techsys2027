@@ -708,13 +708,13 @@ export async function createFirebaseRepo() {
     async holdLot(lotName, sessionId) {
       const canonical = getCanonicalLotName(lotName);
       if (!canonical) {
-        const err = new Error('Invalid lot name selected.');
+        const err = new Error('Invalid team name selected.');
         err.status = 400;
         throw err;
       }
       const sid = String(sessionId || '').trim();
       if (!sid) {
-        const err = new Error('Session ID is required to select a lot.');
+        const err = new Error('Session ID is required to select a team name.');
         err.status = 400;
         throw err;
       }
@@ -730,7 +730,7 @@ export async function createFirebaseRepo() {
         if (lk && getCanonicalLotName(lk)) takenSet.add(lk);
       });
       if (takenSet.has(targetKey)) {
-        const err = new Error(`"${canonical}" has already been registered by another team. Please choose another lot.`);
+        const err = new Error(`"${canonical}" has already been registered by another team. Please choose another team name.`);
         err.status = 409;
         throw err;
       }

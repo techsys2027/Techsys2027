@@ -149,8 +149,8 @@ export const registrationSubmissionSchema = z
     lot_name: z
       .string()
       .trim()
-      .min(1, 'Please select a Lot Name')
-      .refine((val) => isValidLotName(val), 'Please select a valid Lot Name'),
+      .min(1, 'Please select a Team Name')
+      .refine((val) => isValidLotName(val), 'Please select a valid Team Name'),
     lot_session_id: z.string().trim().max(120).optional().default(''),
     transaction_id: z
       .string()

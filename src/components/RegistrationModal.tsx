@@ -64,7 +64,7 @@ interface ConfirmationPass {
 const STEPS = [
   { id: 1, label: 'Details' },
   { id: 2, label: 'Events' },
-  { id: 3, label: 'Lot Name' },
+  { id: 3, label: 'Team Name' },
   { id: 4, label: 'Food & Count' },
   { id: 5, label: 'Payment' },
 ] as const;
@@ -229,7 +229,7 @@ export function RegistrationModal({
     } catch (err: any) {
       if (lots.length === 0 || showSpinner) {
         setLotsError(
-          err?.message || 'Unable to load lot names right now. Please click Refresh.'
+          err?.message || 'Unable to load team names right now. Please click Refresh.'
         );
       }
     } finally {
@@ -272,7 +272,7 @@ export function RegistrationModal({
       });
       setLots(res.lots || []);
       setSelectedLot(lot.name);
-      push(`Lot "${lot.name}" reserved for you!`, 'success');
+      push(`Team Name "${lot.name}" reserved for you!`, 'success');
     } catch (err: any) {
       showError(err?.message || `"${lot.name}" is unavailable. Please choose another lot.`);
       await fetchLots(false);
@@ -560,7 +560,7 @@ export function RegistrationModal({
 
   const validateLotStep = (): string | null => {
     if (!selectedLot) {
-      return 'Please select an available Lot Name to continue.';
+      return 'Please select an available Team Name to continue.';
     }
     return null;
   };
@@ -1397,10 +1397,10 @@ export function RegistrationModal({
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <h3 className="font-syne text-lg font-bold text-white">
-                            3. Choose Your Lot Name (Pass ID)
+                            3. Choose Your Team Name (Pass ID)
                           </h3>
                           <p className="text-xs text-[#9aa3b8]">
-                            Pick one available lot name for your team. This lot name will be your official Registration / Pass ID shown in your confirmation email. Once another user selects a name, it becomes <strong className="text-[#C9A44C]">Unavailable</strong>, and once submitted it is removed completely.
+                            Pick one available team name for your team. This team name will be your official Registration / Pass ID shown in your confirmation email. Once another user selects a name, it becomes <strong className="text-[#C9A44C]">Unavailable</strong>, and once submitted it is removed completely.
                           </p>
                         </div>
                         <button
@@ -1430,13 +1430,13 @@ export function RegistrationModal({
                       {lotsLoading && lots.length === 0 ? (
                         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-black/45 py-12 text-xs text-[#9aa3b8]">
                           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#10E86B]/20 border-t-[#10E86B]" />
-                          Loading available lot names...
+                          Loading available team names...
                         </div>
                       ) : lots.length === 0 ? (
                         <div className="rounded-2xl border border-red-500/35 bg-red-950/30 p-6 text-center text-sm text-red-200">
                           {lotsError
                             ? `${lotsError}`
-                            : 'All lot names have already been claimed. Please contact the event coordinators.'}
+                            : 'All team names have already been claimed. Please contact the event coordinators.'}
                         </div>
                       ) : (
                         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
@@ -1689,7 +1689,7 @@ export function RegistrationModal({
                           </div>
                           <div className="mt-3 flex flex-wrap gap-2 border-t border-white/[0.07] pt-3 font-mono-tech text-[10px] text-[#98a69e]">
                             <span className="text-[#10E86B] font-semibold">
-                              Lot / Pass ID: {selectedLot}
+                              Team Name / Pass ID: {selectedLot}
                             </span>
                             <span>•</span>
                             <span>Events: {selectedEventTitles.length}</span>
