@@ -10,11 +10,11 @@ export const INITIAL_SITE_SNAPSHOT: PublicSiteResponse = {
       tagline: '',
       college: "Rajapalayam Rajus' College, Rajapalayam",
       department: 'Department of Computer Science (UG & PG)',
-      eventType: 'State Level Intercollegiate Meet',
+      eventType: 'A State Level Intercollegiate Meet',
       eventDateLabel: '21 January 2027',
       introEnabled: true,
       introSubtitle: "RAJAPALAYAM RAJUS' COLLEGE",
-      heroBadge: 'STATE LEVEL INTERCOLLEGIATE MEET',
+      heroBadge: 'A STATE LEVEL INTERCOLLEGIATE MEET',
       heroDescription:
         'Enter an elite arena of innovation, strategy, intelligence, and performance engineered for the next generation of technologists.',
       heroBannerUrl: '',
